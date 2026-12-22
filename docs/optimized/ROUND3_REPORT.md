@@ -124,7 +124,8 @@
 
 ## 5. 补充：定时采集
 
-- 新增 `CrawlScheduler`，默认 `0 0 2 * * *`（`Asia/Shanghai`）触发 `JobCrawlService.crawlAll("SCHEDULED")`。手工采集和定时采集在 `JobCrawlService` 层串行化；单源失败只写该源的 `crawl_run_log`，不会中断后续来源。快手来源处于禁用状态时会在 `crawlAll` 中被跳过。
+- 新增 `CrawlScheduler`，默认每 15 分钟（cron `0 */15 * * * *`，`Asia/Shanghai`）触发 `JobCrawlService.crawlAll("SCHEDULED")`。手工采集和定时采集在 `JobCrawlService` 层串行化；单源失败只写该源的 `crawl_run_log`，不会中断后续来源。快手来源处于禁用状态时会在 `crawlAll` 中被跳过。
+- 采集频率与邮件汇总解耦：`DigestScheduler` 仍为 `09:00 / 13:00 / 18:00`，网站实时刷新频率提高不会增加邮件次数；新增/变更岗位先由采集触发的 outbox 与匹配链路处理，在下一次汇总时发送。
 - `bench` profile 默认关闭定时采集，避免影响压测。可通过 `RADAR_CRAWL_SCHEDULE_ENABLED`、`RADAR_CRAWL_SCHEDULE_CRON`、`RADAR_CRAWL_SCHEDULE_ZONE` 覆盖。
 - 运行时验证：临时把 cron 改为当天 `14:34`，实例于 14:34:00 自动触发，按顺序执行 6 个启用来源，耗时 116.6 秒；5 个成功，B站因 CSRF 接口临时超时失败。失败没有阻塞后面的美团、网易、小红书；随后手工重试 B站成功（115 条）。结果见 [scheduled-crawl-verification.json](results/scheduled-crawl-verification.json)。
 - 定时任务未对瞬时网络错误自动重试整源；失败记录保留在采集日志中，当前策略是下一次定时周期再补采。
