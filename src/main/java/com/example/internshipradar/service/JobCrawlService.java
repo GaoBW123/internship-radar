@@ -46,7 +46,7 @@ public class JobCrawlService {
     private final CrawlProperties props;
     private final JobPageCacheService jobPageCacheService;
 
-    public List<CrawlRunLog> crawlAll(String triggerType) {
+    public synchronized List<CrawlRunLog> crawlAll(String triggerType) {
         List<CrawlRunLog> logs = new ArrayList<>();
         for (JobSiteAdapter adapter : adapters) {
             if (!adapter.enabled()) {
@@ -65,7 +65,7 @@ public class JobCrawlService {
                 .toList();
     }
 
-    public CrawlRunLog crawlCompany(String companyCode, String triggerType) {
+    public synchronized CrawlRunLog crawlCompany(String companyCode, String triggerType) {
         return WorkloadContext.call(WorkloadPool.CRAWL, () -> doCrawlCompany(companyCode, triggerType));
     }
 

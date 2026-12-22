@@ -121,3 +121,10 @@
 - 未在本轮重新做完整 HTTP QPS/P99 对比。本轮新来源在压测库增加了约 2,000 行岗位数据（且美团/B站保留上一轮全类目样本），旧性能报告的数据口径已改变；四池与缓存改动带来的吞吐回归应使用干净压测库或目标 2C4G 环境重新跑一轮，并与 `docs/optimized/OPTIMIZATION_REPORT.md` 分开展示。
 - 仍需完成：快手授权确认、JMeter 场景化压测、Docker/CI/CD、故障注入开关、目标环境最终复测。热门榜目前按开招时间排序；如要真实“人气”榜，需要后续引入曝光/点击数据。
 - 仍待处理：旧 DirectMail AccessKey 轮换；本地新提交与标签尚未推送到 GitHub（本会话没有 GitHub 凭据）。
+
+## 5. 补充：定时采集
+
+- 新增 `CrawlScheduler`，默认 `0 0 2 * * *`（`Asia/Shanghai`）触发 `JobCrawlService.crawlAll("SCHEDULED")`。手工采集和定时采集在 `JobCrawlService` 层串行化；单源失败只写该源的 `crawl_run_log`，不会中断后续来源。快手来源处于禁用状态时会在 `crawlAll` 中被跳过。
+- `bench` profile 默认关闭定时采集，避免影响压测。可通过 `RADAR_CRAWL_SCHEDULE_ENABLED`、`RADAR_CRAWL_SCHEDULE_CRON`、`RADAR_CRAWL_SCHEDULE_ZONE` 覆盖。
+- 运行时验证：临时把 cron 改为当天 `14:34`，实例于 14:34:00 自动触发，按顺序执行 6 个启用来源，耗时 116.6 秒；5 个成功，B站因 CSRF 接口临时超时失败。失败没有阻塞后面的美团、网易、小红书；随后手工重试 B站成功（115 条）。结果见 [scheduled-crawl-verification.json](results/scheduled-crawl-verification.json)。
+- 定时任务未对瞬时网络错误自动重试整源；失败记录保留在采集日志中，当前策略是下一次定时周期再补采。

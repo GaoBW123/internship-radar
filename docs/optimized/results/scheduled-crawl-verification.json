@@ -1,0 +1,64 @@
+{
+  "triggeredAt": "2026-12-22T14:34:00+08:00",
+  "triggerType": "SCHEDULED",
+  "cronOverrideForTest": "0 34 14 * * *",
+  "zone": "Asia/Shanghai",
+  "schedulerDurationMs": 116551,
+  "runs": [
+    {
+      "companyCode": "ALIBABA",
+      "status": "SUCCESS",
+      "fetchedCount": 793,
+      "durationMs": 13740
+    },
+    {
+      "companyCode": "BAIDU",
+      "status": "SUCCESS",
+      "fetchedCount": 279,
+      "durationMs": 15878
+    },
+    {
+      "companyCode": "BILIBILI",
+      "status": "FAILED",
+      "errorCode": "TIMEOUT",
+      "errorMsg": "Bilibili CSRF request timeout",
+      "durationMs": 80136
+    },
+    {
+      "companyCode": "KUAISHOU",
+      "status": "SKIPPED",
+      "reason": "enabled=false"
+    },
+    {
+      "companyCode": "MEITUAN",
+      "status": "SUCCESS",
+      "fetchedCount": 306,
+      "offlinedCount": 239,
+      "durationMs": 2869
+    },
+    {
+      "companyCode": "NETEASE",
+      "status": "SUCCESS",
+      "fetchedCount": 92,
+      "durationMs": 919
+    },
+    {
+      "companyCode": "XIAOHONGSHU",
+      "status": "SUCCESS",
+      "fetchedCount": 261,
+      "durationMs": 2931
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "success": 5,
+    "failed": 1,
+    "skipped": 1
+  },
+  "followUpManualRetry": {
+    "companyCode": "BILIBILI",
+    "status": "SUCCESS",
+    "fetchedCount": 115,
+    "durationMs": 1449
+  }
+}

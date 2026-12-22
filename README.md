@@ -134,6 +134,12 @@ DirectMail 配置使用 `aliyun.dm.*`（endpoint、发件地址和发件人别�
 - 开发环境的 RabbitMQ 地址配置在 `application-dev.yml`（`192.168.56.128:5672`，默认账号 `guest/guest`），生产使用 `RABBITMQ_*` 环境变量。
 - 可用 `RADAR_DISPATCH_MODE=direct` 在没有 RabbitMQ 的环境下启动；生产默认使用 `rabbit`。
 
+### 定时采集
+
+- `CrawlScheduler` 默认每天 `02:00`（`Asia/Shanghai`）触发一次，调用 `JobCrawlService.crawlAll("SCHEDULED")`，按来源串行采集全部默认启用来源；快手来源默认关闭，会被跳过。
+- `JobCrawlService` 的 `crawlAll` / `crawlCompany` 已同步化，手工采集与定时采集不会并发抓取同一来源；每个来源的失败会写入 `crawl_run_log`，不会中断其他来源。
+- 可通过 `RADAR_CRAWL_SCHEDULE_ENABLED`、`RADAR_CRAWL_SCHEDULE_CRON`、`RADAR_CRAWL_SCHEDULE_ZONE` 覆盖开关、cron 和时区；`bench` profile 默认关闭定时采集。
+
 ### 优化版链路
 
 - 匹配引擎：`RuleIndexService` 将启用规则重建为内存倒排索引（公司、类型、城市、技术标签分别建 `RoaringBitmap`），候选集合通过位运算求交；规则表指纹变化时在后台重建并原子替换快照，读取方继续使用旧快照。匹配候选写入改为单次批量 `INSERT IGNORE`。
