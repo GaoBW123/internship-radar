@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import CompanyBadge from '../components/CompanyBadge.vue'
 import { COMPANY_META, CRAWL_STATUS_META } from '../constants'
+import { useAdminCrawlRuns } from '../composables/useAdminCrawlRuns'
 import { useRadarStore } from '../stores/radar'
 import { fetchCrawlSources } from '../api/radar'
 import type { CompanyCode, CrawlRunLog } from '../types'
@@ -19,6 +20,16 @@ interface SourceCard {
 
 const store = useRadarStore()
 const sourceStatus = ref<Record<string, { enabled: boolean; disabledReason: string }>>({})
+const {
+  runs: crawlRuns,
+  total: crawlTotal,
+  loading: crawlLoading,
+  error: crawlError,
+  needsToken: crawlNeedsToken,
+  reload: reloadCrawlRuns,
+} = useAdminCrawlRuns()
+
+let refreshTimer: number | undefined
 
 const sources: SourceCard[] = [
   {
@@ -96,10 +107,21 @@ onMounted(async () => {
   } catch {
     // 后端离线时保留默认开关：快手关闭，其余按可用来源展示
   }
+  refreshTimer = window.setInterval(() => {
+    if (!crawlNeedsToken.value) {
+      void reloadCrawlRuns()
+    }
+  }, 30_000)
+})
+
+onUnmounted(() => {
+  if (refreshTimer) {
+    window.clearInterval(refreshTimer)
+  }
 })
 
 const sortedRuns = computed(() =>
-  [...store.crawlRuns].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 40),
+  [...crawlRuns.value].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 100),
 )
 
 function lastRun(companyCode: CompanyCode): CrawlRunLog | undefined {
@@ -130,11 +152,17 @@ function notifyResult(runs: CrawlRunLog[], demo: boolean) {
 async function trigger(companyCode: CompanyCode) {
   const result = await store.triggerCrawl(companyCode)
   notifyResult(result.runs, result.demo)
+  if (!result.demo) {
+    await reloadCrawlRuns()
+  }
 }
 
 async function triggerAll() {
   const result = await store.triggerAllCrawl()
   notifyResult(result.runs, result.demo)
+  if (!result.demo) {
+    await reloadCrawlRuns()
+  }
 }
 </script>
 
@@ -237,10 +265,17 @@ async function triggerAll() {
           <h3>采集运行日志</h3>
           <p>对应 crawl_run_log，记录每次采集的拉取量与异常信息</p>
         </div>
-        <span class="soft-pill">{{ sortedRuns.length }} 条记录</span>
+        <span class="soft-pill">
+          {{ sortedRuns.length === crawlTotal ? `${crawlTotal} 条记录` : `最近 ${sortedRuns.length} / 共 ${crawlTotal} 条` }}
+        </span>
       </div>
 
-      <el-table :data="sortedRuns" row-key="id" empty-text="暂无采集记录">
+      <el-table
+        v-loading="crawlLoading"
+        :data="sortedRuns"
+        row-key="id"
+        :empty-text="crawlNeedsToken ? '设置管理员令牌后查看采集记录' : crawlError ? '加载采集记录失败' : '暂无采集记录'"
+      >
         <el-table-column label="开始时间" width="132">
           <template #default="{ row }">
             <span class="muted">{{ formatDateTime(row.startedAt) }}</span>

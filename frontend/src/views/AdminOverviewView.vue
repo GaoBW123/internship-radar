@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import {
   CHANNEL_META,
   CRAWL_STATUS_META,
@@ -8,17 +8,39 @@ import {
   companyLabel,
 } from '../constants'
 import { useAdminDeliveries } from '../composables/useAdminDeliveries'
+import { useAdminCrawlRuns } from '../composables/useAdminCrawlRuns'
 import { useAdminSubscribers } from '../composables/useAdminSubscribers'
-import { useRadarStore } from '../stores/radar'
 import { formatDateTime, formatDuration, maskTarget } from '../utils/format'
 
-const store = useRadarStore()
 const { subscribers, needsToken: subscribersNeedToken } = useAdminSubscribers()
 const {
   deliveries,
   error: deliveriesError,
   needsToken: deliveriesNeedToken,
 } = useAdminDeliveries()
+const {
+  runs: crawlRuns,
+  total: crawlTotal,
+  error: crawlError,
+  needsToken: crawlNeedsToken,
+  reload: reloadCrawlRuns,
+} = useAdminCrawlRuns()
+
+let refreshTimer: number | undefined
+
+onMounted(() => {
+  refreshTimer = window.setInterval(() => {
+    if (!crawlNeedsToken.value) {
+      void reloadCrawlRuns()
+    }
+  }, 30_000)
+})
+
+onUnmounted(() => {
+  if (refreshTimer) {
+    window.clearInterval(refreshTimer)
+  }
+})
 
 const activeSubscribers = computed(
   () => subscribers.value.filter((item) => item.status !== 'UNSUBSCRIBED').length,
@@ -28,13 +50,14 @@ const confirmedSubscribers = computed(
 )
 
 const latestCrawl = computed(
-  () => [...store.crawlRuns].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null,
+  () => [...crawlRuns.value].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null,
 )
 
 const recentRuns = computed(
-  () => [...store.crawlRuns].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 5),
+  () => [...crawlRuns.value].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 5),
 )
 
+const crawlUsable = computed(() => !crawlNeedsToken.value && !crawlError.value)
 const recentDeliveries = computed(() => deliveries.value.slice(0, 5))
 const successfulDeliveries = computed(
   () => deliveries.value.filter((item) => item.status === 'SUCCESS').length,
@@ -55,10 +78,14 @@ const metrics = computed(() => [
   },
   {
     label: '采集记录',
-    value: store.crawlRuns.length,
-    hint: latestCrawl.value
-      ? `最近${CRAWL_STATUS_META[latestCrawl.value.status].label}`
-      : '暂无采集记录',
+    value: crawlUsable.value ? crawlTotal.value : '—',
+    hint: crawlNeedsToken.value
+      ? '需设置管理员令牌'
+      : crawlError.value
+        ? '采集记录加载失败'
+        : latestCrawl.value
+          ? `最近${CRAWL_STATUS_META[latestCrawl.value.status].label}`
+          : '暂无采集记录',
   },
   {
     label: '发送记录',
@@ -76,8 +103,8 @@ const metrics = computed(() => [
 <template>
   <div class="page-stack">
     <section class="overview-note">
-      固定发送时间：每天 {{ SEND_TIME_TEXT }}（北京时间）。订阅用户与发送记录来自真实数据表，
-      需要管理员令牌；采集记录和运行监控目前仍包含演示数据。
+      固定发送时间：每天 {{ SEND_TIME_TEXT }}（北京时间）。订阅用户、采集记录与发送记录来自真实接口，
+      需要管理员令牌；运行监控仍包含演示/模拟数据。
     </section>
 
     <section class="metric-grid">
@@ -109,7 +136,9 @@ const metrics = computed(() => [
               {{ CRAWL_STATUS_META[run.status].label }}
             </el-tag>
           </div>
-          <p v-if="!recentRuns.length" class="empty-note">暂无采集记录</p>
+          <p v-if="!recentRuns.length" class="empty-note">
+            {{ crawlNeedsToken ? '设置管理员令牌后查看采集记录' : '暂无采集记录' }}
+          </p>
         </div>
       </div>
 

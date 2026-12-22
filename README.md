@@ -83,7 +83,7 @@ docker compose logs -f backend
 - 投递失败会自动退避重试，超过最大重试次数后进入 `DEAD`，管理端可以手动重试。
 - 确认邮件和岗位汇总邮件会附带实习雷达主站链接；主站地址由 `radar.subscription.public-base-url`（环境变量 `APP_PUBLIC_BASE_URL`）控制。
 - 前端在 `/api/subscriptions` 不可达时仍会回退到浏览器本地演示流程。
-- 管理后台的订阅者页面、发送记录页面、管理概览和采集页已接真实接口，支持自动刷新和手动重试；运行监控页仍包含演示/模拟故障内容，故障注入开关尚未实现。
+- 管理后台的订阅者页面、发送记录页面、管理概览和采集页已接真实接口，支持自动刷新和手动重试；概览和采集页的采集记录来自 `crawl_run_log`，后端定时采集产生的 `SCHEDULED` 记录也会显示，不再依赖浏览器本地演示记录。运行监控页仍包含演示/模拟故障内容，故障注入开关尚未实现。
 - 管理 API 用 `X-Admin-Token` 保护，管理页面右上角可以设置管理员令牌；开发模式前端自动使用 `radar-dev-admin-token`，生产构建需要手动填写。
 
 ![用户主页预览](frontend/docs/preview-home.png)
@@ -117,7 +117,7 @@ java -jar target\internship-radar-0.0.1-SNAPSHOT.jar
 
 ### 订阅与规则后端
 
-建表脚本：`sql/000_schema.sql`（完整 base 结构）、`sql/001_subscriber.sql`、`sql/002_digest_candidate.sql`、`sql/003_job_keyset_index.sql`（优化版岗位列表排序/keyset 索引）。订阅者 `id` 同时作为 `subscription_rule.user_id`；`user_id=1` 保留给现有管理员自用规则，首个订阅者 id 从 2 开始。
+建表脚本：`sql/000_schema.sql`（完整 base 结构）、`sql/001_subscriber.sql`、`sql/002_digest_candidate.sql`、`sql/003_job_keyset_index.sql`（优化版岗位列表排序/keyset 索引）、`sql/004_crawl_run_started_index.sql`（采集记录时间查询索引）。订阅者 `id` 同时作为 `subscription_rule.user_id`；`user_id=1` 保留给现有管理员自用规则，首个订阅者 id 从 2 开始。
 
 公开订阅接口：
 
@@ -132,6 +132,7 @@ java -jar target\internship-radar-0.0.1-SNAPSHOT.jar
 - `GET/POST /api/admin/rules`、`GET/PUT/DELETE /api/admin/rules/{id}`：规则 CRUD
 - `GET /api/admin/subscribers`：订阅者列表及对应规则
 - `GET /api/admin/deliveries`：真实发送记录
+- `GET /api/admin/crawl-runs?limit=100`：最近采集运行记录及总数（包括定时采集 `SCHEDULED`）
 - `POST /api/admin/deliveries/{id}/retry`：人工重试失败/死信投递
 - `POST /api/admin/digests/run?ruleId=`：立即执行一次待汇总批次生成（不传 `ruleId` 处理全部启用规则）
 

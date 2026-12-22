@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { AdminDelivery, AdminSubscriber } from '../types'
+import type { AdminDelivery, AdminSubscriber, CrawlRunPage } from '../types'
 
 export class AdminAuthError extends Error {}
 
@@ -38,6 +38,21 @@ export async function fetchAdminDeliveries(token: string): Promise<AdminDelivery
       throw new AdminAuthError('管理员令牌未设置或无效')
     }
     throw new Error(errorMessage(error, '加载发送记录失败'))
+  }
+}
+
+export async function fetchAdminCrawlRuns(token: string, limit = 100): Promise<CrawlRunPage> {
+  try {
+    const { data } = await adminApi.get<CrawlRunPage>('/crawl-runs', {
+      params: { limit },
+      headers: token ? { 'X-Admin-Token': token } : undefined,
+    })
+    return data
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 401) {
+      throw new AdminAuthError('管理员令牌未设置或无效')
+    }
+    throw new Error(errorMessage(error, '加载采集记录失败'))
   }
 }
 

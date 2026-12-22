@@ -119,6 +119,11 @@ export interface CrawlRunLog {
   finishedAt?: string
 }
 
+export interface CrawlRunPage {
+  items: CrawlRunLog[]
+  total: number
+}
+
 export interface CrawlSourceStatus {
   companyCode: CompanyCode
   enabled: boolean

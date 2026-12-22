@@ -64,3 +64,4 @@ docker compose logs -f backend
 - 默认内存上限：backend 1536m、MySQL 1024m、RabbitMQ 512m、Redis 160m、frontend 64m；全部可在 `.env` 中调整。
 - 默认只公开前端 `${HTTP_PORT:-80}`；后端 `127.0.0.1:8080`、Rabbit 管理台 `127.0.0.1:15672` 仅本机可访问。
 - 修改 MySQL/RabbitMQ 初始账号密码后，已存在的数据卷不会自动重初始化；需要先调整对应数据库或删除数据卷（删除数据卷会丢全量数据）。
+- 已有数据卷升级代码时，`sql/` 下新增迁移不会自动执行；需要在容器内手动执行新增脚本（例如 `004_crawl_run_started_index.sql`）。
