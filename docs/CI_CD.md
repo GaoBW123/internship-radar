@@ -120,6 +120,16 @@ docker login ghcr.io
 
 登录状态会保存在部署用户的 Docker 配置中，后续流水线的 `docker compose pull` 可以使用它。当前工作流不负责在服务器上创建这个登录。
 
+### 5. 网络不稳定时的排查
+
+服务器拉取 GHCR 镜像时，如果日志出现：
+
+```text
+pkg-containers.githubusercontent.com ... TLS handshake timeout
+```
+
+这是服务器到 GitHub 镜像 CDN 的网络超时，不是鉴权问题，也不是需要执行 `docker compose build`。流水线现在会按 backend、frontend 顺序分别重试 3 次；如果仍然失败，先检查服务器到 `ghcr.io` / `pkg-containers.githubusercontent.com` 443 端口的外网连通性。长期不稳定时，建议把镜像改推到腾讯云 TCR 或阿里云 ACR，再相应修改工作流和 Compose。
+
 ## 自动更新
 
 首次配置完成后：
