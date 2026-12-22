@@ -20,6 +20,13 @@ spring:
       connection-timeout: 5000
       idle-timeout: 300000
       max-lifetime: 1200000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      database: ${REDIS_DATABASE:0}
+      timeout: 2s
 
 mybatis-plus:
   configuration:
@@ -87,6 +94,24 @@ radar:
   digest:
     cron: "0 0 9,13,18 * * *"
     zone: "Asia/Shanghai"
+  matching:
+    # 规则索引热更新检查间隔（毫秒）
+    index-refresh-ms: ${RADAR_MATCHING_INDEX_REFRESH_MS:2000}
+  cache:
+    enabled: ${RADAR_CACHE_ENABLED:true}
+    l1-ttl-seconds: ${RADAR_CACHE_L1_TTL_SECONDS:30}
+    l2-ttl-seconds: ${RADAR_CACHE_L2_TTL_SECONDS:60}
+    max-entries: ${RADAR_CACHE_MAX_ENTRIES:2000}
+    version-sync-ms: ${RADAR_CACHE_VERSION_SYNC_MS:2000}
+  rate-limit:
+    enabled: ${RADAR_RATE_LIMIT_ENABLED:true}
+    default-qps: ${RADAR_RATE_LIMIT_DEFAULT_QPS:20}
+    burst-multiplier: 2.0
+    bucket-ttl-seconds: 120
+    channel-qps:
+      EMAIL: ${RADAR_RATE_LIMIT_EMAIL_QPS:5}
+      FEISHU: ${RADAR_RATE_LIMIT_FEISHU_QPS:10}
+      WEBHOOK: ${RADAR_RATE_LIMIT_WEBHOOK_QPS:20}
   bench:
     enabled: ${RADAR_BENCH_ENABLED:false}
 aliyun:

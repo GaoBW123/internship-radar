@@ -1,0 +1,45 @@
+{
+    "activeRules":  1001,
+    "startJobId":  1,
+    "warmupEvents":  50,
+    "warmupMatched":  1667,
+    "eventsPerPass":  500,
+    "heapUsedMbBefore":  41,
+    "heapUsedMbAfter":  59,
+    "indexVersion":  4,
+    "indexRuleCount":  1001,
+    "indexBuildMillis":  46.444,
+    "indexBitmapBytes":  6720,
+    "passes":  [
+                   {
+                       "pass":  1,
+                       "events":  500,
+                       "matchedCandidates":  16452,
+                       "avgMs":  7.37,
+                       "p50Ms":  6.21,
+                       "p95Ms":  13.31,
+                       "p99Ms":  26.33,
+                       "maxMs":  67.13
+                   },
+                   {
+                       "pass":  2,
+                       "events":  500,
+                       "matchedCandidates":  16468,
+                       "avgMs":  4.56,
+                       "p50Ms":  4.2,
+                       "p95Ms":  5.99,
+                       "p99Ms":  8.18,
+                       "maxMs":  114.02
+                   },
+                   {
+                       "pass":  3,
+                       "events":  500,
+                       "matchedCandidates":  16452,
+                       "avgMs":  4.34,
+                       "p50Ms":  4.24,
+                       "p95Ms":  5.9,
+                       "p99Ms":  7.43,
+                       "maxMs":  34.18
+                   }
+               ]
+}

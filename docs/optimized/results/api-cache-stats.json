@@ -1,0 +1,11 @@
+{
+    "enabled":  true,
+    "version":  0,
+    "l1Hits":  200703,
+    "l2Hits":  83,
+    "dbLoads":  2,
+    "l1Size":  2,
+    "invalidations":  0,
+    "l1TtlSeconds":  30,
+    "l2TtlSeconds":  60
+}

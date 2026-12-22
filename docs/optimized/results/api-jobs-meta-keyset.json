@@ -1,0 +1,50 @@
+[
+    {
+        "scenario":  "api-jobs-first-c20",
+        "url":  "http://127.0.0.1:18082/api/jobs?size=20",
+        "concurrency":  20,
+        "durationSeconds":  20,
+        "warmupSeconds":  5,
+        "elapsedSeconds":  25.24,
+        "cpuSecondsDelta":  96.61,
+        "cpuCoreUtilization":  3.827,
+        "workingSetMbBefore":  327.8,
+        "workingSetMbAfter":  338.4
+    },
+    {
+        "scenario":  "api-jobs-deep-keyset-c20",
+        "url":  "http://127.0.0.1:18082/api/jobs?size=20\u0026cursor=MjAyNi0xMi0wOVQyMzoyMTo0NXw3NTEy",
+        "concurrency":  20,
+        "durationSeconds":  20,
+        "warmupSeconds":  5,
+        "elapsedSeconds":  25.34,
+        "cpuSecondsDelta":  72.66,
+        "cpuCoreUtilization":  2.868,
+        "workingSetMbBefore":  338.4,
+        "workingSetMbAfter":  344.2
+    },
+    {
+        "scenario":  "api-jobs-first-c50",
+        "url":  "http://127.0.0.1:18082/api/jobs?size=20",
+        "concurrency":  50,
+        "durationSeconds":  20,
+        "warmupSeconds":  5,
+        "elapsedSeconds":  25.42,
+        "cpuSecondsDelta":  73.44,
+        "cpuCoreUtilization":  2.889,
+        "workingSetMbBefore":  344.2,
+        "workingSetMbAfter":  348.7
+    },
+    {
+        "scenario":  "api-jobs-deep-keyset-c50",
+        "url":  "http://127.0.0.1:18082/api/jobs?size=20\u0026cursor=MjAyNi0xMi0wOVQyMzoyMTo0NXw3NTEy",
+        "concurrency":  50,
+        "durationSeconds":  20,
+        "warmupSeconds":  5,
+        "elapsedSeconds":  25.32,
+        "cpuSecondsDelta":  73.16,
+        "cpuCoreUtilization":  2.889,
+        "workingSetMbBefore":  348.7,
+        "workingSetMbAfter":  364
+    }
+]

@@ -1,0 +1,26 @@
+[
+    {
+        "indexVersion":  2,
+        "indexedRules":  1001,
+        "buildMillis":  90.564,
+        "bitmapBytes":  6720,
+        "heapUsedMbBefore":  58,
+        "heapUsedMbAfter":  40
+    },
+    {
+        "indexVersion":  3,
+        "indexedRules":  1001,
+        "buildMillis":  41.59,
+        "bitmapBytes":  6720,
+        "heapUsedMbBefore":  42,
+        "heapUsedMbAfter":  51
+    },
+    {
+        "indexVersion":  4,
+        "indexedRules":  1001,
+        "buildMillis":  46.444,
+        "bitmapBytes":  6720,
+        "heapUsedMbBefore":  51,
+        "heapUsedMbAfter":  35
+    }
+]

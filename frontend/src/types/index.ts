@@ -32,8 +32,8 @@ export interface JobPosting {
 
 export interface JobPage {
   items: JobPosting[]
-  /** 当前实现中 nextCursor 是下一页的列表偏移量 */
-  nextCursor: number | null
+  /** keyset 游标：上一页最后一条的 sort_time + id，前端只透传 */
+  nextCursor: string | null
   hasMore: boolean
 }
 
@@ -43,8 +43,8 @@ export interface JobQueryParams {
   city?: string
   keyword?: string
   status?: string
-  /** 透传上一页返回的 nextCursor */
-  cursor?: number | null
+  /** 透传上一页返回的 keyset nextCursor */
+  cursor?: string | null
   size?: number
 }
 

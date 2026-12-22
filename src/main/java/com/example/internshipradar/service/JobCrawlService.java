@@ -41,6 +41,7 @@ public class JobCrawlService {
     private final TransactionTemplate transactionTemplate;
     private final ObjectMapper objectMapper;
     private final CrawlProperties props;
+    private final JobPageCacheService jobPageCacheService;
 
     public List<CrawlRunLog> crawlAll(String triggerType) {
         List<CrawlRunLog> logs = new ArrayList<>();
@@ -86,6 +87,11 @@ public class JobCrawlService {
             );
             if (stats == null) {
                 throw new IllegalStateException("Crawl transaction returned null");
+            }
+            try {
+                jobPageCacheService.invalidateAll();
+            } catch (Exception exception) {
+                log.warn("岗位列表缓存失效失败，继续等待 TTL 兜底: {}", exception.getMessage());
             }
 
             runLog.setStatus("SUCCESS");

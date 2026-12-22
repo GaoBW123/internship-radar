@@ -46,4 +46,4 @@ build/
 application-local.yml
 
 ### Baseline benchmark runtime logs ###
-docs/baseline/results/*.log
+docs/**/results/*.log

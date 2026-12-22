@@ -86,9 +86,16 @@ npm run build
 
 构建产物位于 `frontend/dist`。
 
+后端启动前至少需要按 `.env.example` 准备 MySQL、RabbitMQ、Redis 和 DirectMail 相关环境变量；优化版必须执行 `sql/003_job_keyset_index.sql`。启动命令示例：
+
+```powershell
+$env:REDIS_PASSWORD = '<redis-password>'
+java -jar target\internship-radar-0.0.1-SNAPSHOT.jar
+```
+
 ### 订阅与规则后端
 
-建表脚本：`sql/000_schema.sql`（完整 base 结构）、`sql/001_subscriber.sql`、`sql/002_digest_candidate.sql`。订阅者 `id` 同时作为 `subscription_rule.user_id`；`user_id=1` 保留给现有管理员自用规则，首个订阅者 id 从 2 开始。
+建表脚本：`sql/000_schema.sql`（完整 base 结构）、`sql/001_subscriber.sql`、`sql/002_digest_candidate.sql`、`sql/003_job_keyset_index.sql`（优化版岗位列表排序/keyset 索引）。订阅者 `id` 同时作为 `subscription_rule.user_id`；`user_id=1` 保留给现有管理员自用规则，首个订阅者 id 从 2 开始。
 
 公开订阅接口：
 
@@ -127,7 +134,18 @@ DirectMail 配置使用 `aliyun.dm.*`（endpoint、发件地址和发件人别�
 - 开发环境的 RabbitMQ 地址配置在 `application-dev.yml`（`192.168.56.128:5672`，默认账号 `guest/guest`），生产使用 `RABBITMQ_*` 环境变量。
 - 可用 `RADAR_DISPATCH_MODE=direct` 在没有 RabbitMQ 的环境下启动；生产默认使用 `rabbit`。
 
-尚未接入的后续优化：Redis + Lua 分布式限流、Caffeine/Redis 缓存、RoaringBitmap 匹配索引与热更新、JMeter 场景压测、Docker/CI/CD；当前匹配实现为数据库规则扫描基线，后续用于和完整版做数据对比。
+### 优化版链路
+
+- 匹配引擎：`RuleIndexService` 将启用规则重建为内存倒排索引（公司、类型、城市、技术标签分别建 `RoaringBitmap`），候选集合通过位运算求交；规则表指纹变化时在后台重建并原子替换快照，读取方继续使用旧快照。匹配候选写入改为单次批量 `INSERT IGNORE`。
+- 岗位列表：`cursor` 改为 keyset 游标（`sort_time + id` 的 base64url 编码）；`job_posting.sort_time` 是 `COALESCE(publish_time, first_seen_at)` 的生成列，配套复合索引见 `sql/003_job_keyset_index.sql`。前端只透传 `nextCursor`。
+- 多级缓存：Caffeine L1 + Redis L2 缓存岗位列表页；Redis 版本号 + Pub/Sub 广播失效，L1 另有 TTL 兜底；同一实例内用 in-flight 请求合并防止冷启动/击穿。
+- 渠道限流：Redis + Lua 令牌桶按 `EMAIL` / `FEISHU` / `WEBHOOK` 渠道独立限流；Redis 故障时 fail-open，触发限流的投递进入失败重试链路。`radar.rate-limit.*` 可配置。
+- 压测/运维接口（仅 `radar.bench.enabled=true` 时存在）：`/api/admin/bench/match`、`/api/admin/bench/rule-index/rebuild`、`/api/admin/bench/cache/stats`、`/api/admin/bench/cache/invalidate`、`/api/admin/bench/rate-limit/probe`。
+- Redis 配置从 `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DATABASE` 读取；bench profile 使用独立 Redis DB 5，避免压测缓存污染开发数据。
+
+优化后对比结果见 [`docs/optimized/OPTIMIZATION_REPORT.md`](docs/optimized/OPTIMIZATION_REPORT.md)。
+
+尚未接入的后续工作：JMeter 场景化压测、Docker/CI/CD、四池资源隔离、故障注入开关，以及“热门榜单”独立接口的逻辑过期 + 异步重建。
 
 ### 性能基线与优化前数据
 
@@ -174,7 +192,7 @@ GET /api/jobs
 - `city`：按标准化城市做 JSON 数组匹配
 - `keyword`：匹配岗位名称、部门、岗位类别
 - `status`：默认 `ONLINE`，传 `ALL` 查全部
-- `cursor`：上一页返回的 `nextCursor`，不传则从第一页开始；当前实现中它表示列表偏移量
+- `cursor`：上一页返回的 `nextCursor`，不传则从第一页开始；优化版为 keyset 游标，不再接受数字 offset
 - `size`：默认 20，最大 100
 
 列表默认按官网发布 / 更新时间倒序；没有官网时间时回退到首次发现时间。

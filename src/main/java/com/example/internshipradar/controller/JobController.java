@@ -22,7 +22,7 @@ public class JobController {
             @RequestParam(required = false) String city,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false, defaultValue = "ONLINE") String status,
-            @RequestParam(required = false) Long cursor,
+            @RequestParam(required = false) String cursor,
             @RequestParam(defaultValue = "20") int size) {
         return jobQueryService.query(companyCode, jobType, city, keyword, status, cursor, size);
     }

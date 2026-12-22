@@ -10,6 +10,10 @@ public record MatchBenchmarkResult(
         int eventsPerPass,
         long heapUsedMbBefore,
         long heapUsedMbAfter,
+        long indexVersion,
+        int indexRuleCount,
+        double indexBuildMillis,
+        long indexBitmapBytes,
         List<PassResult> passes
 ) {
 

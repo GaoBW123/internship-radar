@@ -6,6 +6,7 @@ import com.example.internshipradar.entity.SubscriptionRule;
 import com.example.internshipradar.mapper.JobPostingMapper;
 import com.example.internshipradar.mapper.SubscriptionRuleMapper;
 import com.example.internshipradar.model.ApiException;
+import com.example.internshipradar.model.IndexBenchmarkResult;
 import com.example.internshipradar.model.MatchBenchmarkResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -21,6 +22,7 @@ import java.util.List;
 public class BaselineBenchmarkService {
 
     private final MatchingService matchingService;
+    private final RuleIndexService ruleIndexService;
     private final JobPostingMapper jobPostingMapper;
     private final SubscriptionRuleMapper subscriptionRuleMapper;
 
@@ -49,6 +51,7 @@ public class BaselineBenchmarkService {
 
         long activeRules = subscriptionRuleMapper.selectCount(
                 Wrappers.<SubscriptionRule>lambdaQuery().eq(SubscriptionRule::getEnabled, true));
+        RuleIndexSnapshot indexSnapshot = ruleIndexService.snapshot();
         long heapBefore = usedHeapMb();
 
         int cursor = 0;
@@ -78,7 +81,24 @@ public class BaselineBenchmarkService {
                 eventsPerPass,
                 heapBefore,
                 usedHeapMb(),
+                indexSnapshot.getVersion(),
+                indexSnapshot.getRuleCount(),
+                indexSnapshot.getBuildMillis(),
+                indexSnapshot.getBitmapMemoryBytes(),
                 results
+        );
+    }
+
+    public IndexBenchmarkResult rebuildRuleIndex() {
+        long heapBefore = usedHeapMb();
+        RuleIndexSnapshot snapshot = ruleIndexService.rebuildNow();
+        return new IndexBenchmarkResult(
+                snapshot.getVersion(),
+                snapshot.getRuleCount(),
+                snapshot.getBuildMillis(),
+                snapshot.getBitmapMemoryBytes(),
+                heapBefore,
+                usedHeapMb()
         );
     }
 

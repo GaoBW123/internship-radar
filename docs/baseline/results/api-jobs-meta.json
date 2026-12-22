@@ -1,4 +1,4 @@
-﻿[
+[
     {
         "scenario":  "api-jobs-first-c20",
         "url":  "http://127.0.0.1:18082/api/jobs?size=20",

@@ -40,6 +40,7 @@ public class DeliveryService {
     private final WebhookSender webhookSender;
     private final SubscriptionProperties subscriptionProperties;
     private final DispatchProperties dispatchProperties;
+    private final ChannelRateLimiter channelRateLimiter;
     private final ObjectMapper objectMapper;
 
     @Transactional
@@ -89,6 +90,9 @@ public class DeliveryService {
             String channel = delivery.getChannel() == null
                     ? ""
                     : delivery.getChannel().toUpperCase(Locale.ROOT);
+            if (!channelRateLimiter.tryAcquire(channel)) {
+                throw new IllegalStateException("渠道 " + channel + " 触发限流，稍后重试");
+            }
             switch (channel) {
                 case "EMAIL" -> directMailService.sendDigest(
                         delivery.getNotifyTarget(),

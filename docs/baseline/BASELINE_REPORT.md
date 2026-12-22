@@ -169,3 +169,4 @@ python scripts\bench\http_load.py --url "http://127.0.0.1:18082/api/jobs?size=20
 | 重复 NOTIFY_DISPATCH 重复触达数 | 0 |  |  |
 | 积压恢复（400 条消息） | 41.19 秒 |  |  |
 
+优化后的对比结果与复现命令见 [`docs/optimized/OPTIMIZATION_REPORT.md`](../optimized/OPTIMIZATION_REPORT.md)。

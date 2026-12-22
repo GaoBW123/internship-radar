@@ -1,6 +1,7 @@
 package com.example.internshipradar.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
@@ -35,6 +36,10 @@ public class JobPosting {
     private String requirement;
     private String applyUrl;
     private LocalDateTime publishTime;
+
+    @TableField(insertStrategy = FieldStrategy.NEVER, updateStrategy = FieldStrategy.NEVER)
+    private LocalDateTime sortTime;
+
     private String contentHash;
     private String status;
     private LocalDateTime firstSeenAt;

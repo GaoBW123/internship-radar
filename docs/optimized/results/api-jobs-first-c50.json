@@ -1,0 +1,21 @@
+{
+  "startedAt": "2026-12-22T11:02:36",
+  "url": "http://127.0.0.1:18082/api/jobs?size=20",
+  "concurrency": 50,
+  "warmupSeconds": 5.0,
+  "durationSeconds": 20.0,
+  "requests": 42965,
+  "errors": 0,
+  "rps": 2148.25,
+  "statuses": {
+    "200": 42965
+  },
+  "bytesReceived": 681038215,
+  "latencyMs": {
+    "avg": 23.27,
+    "p50": 20.31,
+    "p95": 48.72,
+    "p99": 70.05,
+    "max": 161.29
+  }
+}
