@@ -140,12 +140,15 @@ DirectMail 配置使用 `aliyun.dm.*`（endpoint、发件地址和发件人别�
 - 岗位列表：`cursor` 改为 keyset 游标（`sort_time + id` 的 base64url 编码）；`job_posting.sort_time` 是 `COALESCE(publish_time, first_seen_at)` 的生成列，配套复合索引见 `sql/003_job_keyset_index.sql`。前端只透传 `nextCursor`。
 - 多级缓存：Caffeine L1 + Redis L2 缓存岗位列表页；Redis 版本号 + Pub/Sub 广播失效，L1 另有 TTL 兜底；同一实例内用 in-flight 请求合并防止冷启动/击穿。
 - 渠道限流：Redis + Lua 令牌桶按 `EMAIL` / `FEISHU` / `WEBHOOK` 渠道独立限流；Redis 故障时 fail-open，触发限流的投递进入失败重试链路。`radar.rate-limit.*` 可配置。
-- 压测/运维接口（仅 `radar.bench.enabled=true` 时存在）：`/api/admin/bench/match`、`/api/admin/bench/rule-index/rebuild`、`/api/admin/bench/cache/stats`、`/api/admin/bench/cache/invalidate`、`/api/admin/bench/rate-limit/probe`。
+- 热门开招榜：`GET /api/jobs/hot?limit=10`；`HotJobCacheService` 在通用列表缓存之上再叠加“逻辑过期（默认 10 秒）+ 异步重建（默认物理 TTL 120 秒）”。超过逻辑 TTL 时先返回旧值并异步刷新，同一 key 刷新互斥；bench profile 把逻辑 TTL 缩短为 2 秒。当前榜单口径是最近开招时间倒序。
+- 四连接池：`WorkloadContext` + `WorkloadRoutingDataSource` 将 Web 读、采集、规则匹配、异步触达分别路由到 `RadarWebReadPool`、`RadarCrawlPool`、`RadarMatchingPool`、`RadarDeliveryPool`；默认 max/minIdle 分别为 8/2、3/1、4/1、4/1，可用 `RADAR_DB_*` 覆盖。Hikari 池配置在 `radar.data-pools.*`，不再使用单池 `spring.datasource.hikari.*`。
+- 公司来源：百度、网易、阿里、小红书、美团、哔哩哔哩默认启用；快手适配器已实现但默认关闭，因为 `campus.kuaishou.cn/robots.txt` 当前为 `Disallow: /`。`GET /api/crawl/sources` 返回各来源状态与禁用原因；确认站点授权后设置 `RADAR_CRAWL_KUAISHOU_ENABLED=true` 才开启。
+- 压测/运维接口（仅 `radar.bench.enabled=true` 时存在）：`/api/admin/bench/match`、`/api/admin/bench/rule-index/rebuild`、`/api/admin/bench/cache/stats`、`/api/admin/bench/cache/invalidate`、`/api/admin/bench/hot-cache/stats`、`/api/admin/bench/hot-cache/invalidate`、`/api/admin/bench/rate-limit/probe`。
 - Redis 配置从 `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` / `REDIS_DATABASE` 读取；bench profile 使用独立 Redis DB 5，避免压测缓存污染开发数据。
 
-优化后对比结果见 [`docs/optimized/OPTIMIZATION_REPORT.md`](docs/optimized/OPTIMIZATION_REPORT.md)。
+优化后对比结果见 [`docs/optimized/OPTIMIZATION_REPORT.md`](docs/optimized/OPTIMIZATION_REPORT.md)；第三轮热门榜/四池/新来源的实现与验证见 [`docs/optimized/ROUND3_REPORT.md`](docs/optimized/ROUND3_REPORT.md)。
 
-尚未接入的后续工作：JMeter 场景化压测、Docker/CI/CD、四池资源隔离、故障注入开关，以及“热门榜单”独立接口的逻辑过期 + 异步重建。
+尚未接入的后续工作：JMeter 场景化压测、Docker/CI/CD、故障注入开关；快手源需要站点授权确认；最终吞吐回归需在干净压测库和 2 核 4G 目标环境复测。
 
 ### 性能基线与优化前数据
 
@@ -166,8 +169,17 @@ curl.exe -X POST http://127.0.0.1:8080/api/crawl/BAIDU
 # 网易（校招 + 实习）
 curl.exe -X POST http://127.0.0.1:8080/api/crawl/NETEASE
 
-# 两个一起
+# 其他可用来源
+curl.exe -X POST http://127.0.0.1:8080/api/crawl/ALIBABA
+curl.exe -X POST http://127.0.0.1:8080/api/crawl/XIAOHONGSHU
+curl.exe -X POST http://127.0.0.1:8080/api/crawl/MEITUAN
+curl.exe -X POST http://127.0.0.1:8080/api/crawl/BILIBILI
+
+# 全部默认启用来源（快手默认跳过）
 curl.exe -X POST http://127.0.0.1:8080/api/crawl/all
+
+# 来源启用状态
+curl.exe http://127.0.0.1:8080/api/crawl/sources
 ```
 
 接口返回本次的 `crawl_run_log` 记录，包含 `status`、`fetchedCount`、`insertedCount`、`updatedCount`、`offlinedCount` 等字段。
@@ -187,7 +199,7 @@ GET /api/jobs
 
 参数说明：
 
-- `companyCode`：`BAIDU` / `NETEASE`
+- `companyCode`：`BAIDU` / `NETEASE` / `ALIBABA` / `KUAISHOU` / `XIAOHONGSHU` / `MEITUAN` / `BILIBILI`
 - `jobType`：`INTERN` / `CAMPUS`
 - `city`：按标准化城市做 JSON 数组匹配
 - `keyword`：匹配岗位名称、部门、岗位类别
@@ -220,4 +232,13 @@ GET /api/jobs
 - 本地关键词过滤默认关闭（`radar.crawl.local-computer-filter-enabled: false`），避免对官网已筛出的技术类岗位做二次误杀；需要兜底时可在配置中改为 `true`。
 - 网易实习走 `POST https://hr.163.com/api/hr163/position/queryPage`（`workType=1`，每页 100 条），岗位详情页为 `https://hr.163.com/job-detail.html?id=<id>`；为避免与校招数字 ID 冲突，实习岗位的 `external_job_id` 以 `HR:` 开头。
 - **部门字段说明**：网易校招接口（列表和详情）和百度校招接口（`GRADUATE`）都不返回部门，因此这两类岗位的 `department` 为空；百度实习会返回 `bgShortName`（如 MEG/ACG），网易实习会返回 `firstDepName`（如有道事业群），这两类可以正常填充。
-- 两个官网接口失败时 HTTP 仍可能返回 200，因此适配器会校验百度 `status=ok`、网易 `code=200`，失败时记录为 `FAILED`。
+- 百度、网易两个官网接口失败时 HTTP 仍可能返回 200，因此适配器会校验百度 `status=ok`、网易 `code=200`，失败时记录为 `FAILED`；新来源则校验各自信封（阿里 `success=true`、快手 `code=0`、小红书 `statusCode=200`、美团 `status=1`、B站 `code=0`）。
+
+### 新来源说明（阿里 / 快手 / 小红书 / 美团 / 哔哩哔哩）
+
+- 阿里：匿名 GET 校园页取 `XSRF-TOKEN`，列表 POST 同时带 `Cookie: XSRF-TOKEN=...` 和 `X-XSRF-TOKEN`；每次运行先调 `searchCondition/listBatch` 自动发现批次，按批次 ID 去重，只请求技术类 `subCategories=11`。
+- 快手：公开 sub-project 列表按 `projectType` 的年份自动选当前批次（2027 实习/应届生），岗位接口按 `algorithm` + `engeering` 两类筛选；`campus.kuaishou.cn/robots.txt` 当前为 `Disallow: /`，因此默认关闭。确认站点授权后才设置 `RADAR_CRAWL_KUAISHOU_ENABLED=true`，否则源状态接口显示禁用且不会发起请求。
+- 小红书：`intern` 与 `campus` 两个池按 `positionId` 去重，campus 中剩余的实习项目按项目/标题中的“实习”归类；官方 `jobType=tech` 筛选技术类。
+- 美团：列表接口直接返回 `jobDuty` / `jobRequirement`，不调用逐条详情；按 `jobFamily=技术类` 在适配器内过滤，`pageSize=200`。
+- 哔哩哔哩：先匿名获取 CSRF，再按 `postCodeList=["01"]` 请求；CSRF 失效（code=-3）时刷新并重试一次；描述字段中职责与要求混排，适配器按“任职要求/工作要求/岗位要求”等标记拆分。
+- 详细来源字段、官方接口限制与验证结果见 [`docs/optimized/ROUND3_REPORT.md`](docs/optimized/ROUND3_REPORT.md)。

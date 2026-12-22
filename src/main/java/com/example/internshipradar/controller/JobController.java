@@ -1,7 +1,9 @@
 package com.example.internshipradar.controller;
 
 import com.example.internshipradar.model.JobPage;
+import com.example.internshipradar.model.HotJobPage;
 import com.example.internshipradar.service.JobQueryService;
+import com.example.internshipradar.service.HotJobCacheService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -14,6 +16,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class JobController {
 
     private final JobQueryService jobQueryService;
+    private final HotJobCacheService hotJobCacheService;
+
+    @GetMapping("/hot")
+    public HotJobPage hot(@RequestParam(required = false) Integer limit) {
+        return hotJobCacheService.getHot(limit);
+    }
 
     @GetMapping
     public JobPage list(

@@ -3,7 +3,10 @@ package com.example.internshipradar.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.example.internshipradar.adapter.JobSiteAdapter;
 import com.example.internshipradar.config.CrawlProperties;
+import com.example.internshipradar.config.WorkloadContext;
+import com.example.internshipradar.config.WorkloadPool;
 import com.example.internshipradar.entity.CrawlRunLog;
+import com.example.internshipradar.model.CrawlSourceView;
 import com.example.internshipradar.entity.JobPosting;
 import com.example.internshipradar.entity.OutboxMessage;
 import com.example.internshipradar.mapper.CrawlRunLogMapper;
@@ -46,12 +49,27 @@ public class JobCrawlService {
     public List<CrawlRunLog> crawlAll(String triggerType) {
         List<CrawlRunLog> logs = new ArrayList<>();
         for (JobSiteAdapter adapter : adapters) {
+            if (!adapter.enabled()) {
+                log.info("Crawl skip disabled source company={}", adapter.companyCode());
+                continue;
+            }
             logs.add(crawlCompany(adapter.companyCode(), triggerType));
         }
         return logs;
     }
 
+    public List<CrawlSourceView> crawlSources() {
+        return adapters.stream()
+                .map(adapter -> new CrawlSourceView(
+                        adapter.companyCode(), adapter.enabled(), adapter.disabledReason()))
+                .toList();
+    }
+
     public CrawlRunLog crawlCompany(String companyCode, String triggerType) {
+        return WorkloadContext.call(WorkloadPool.CRAWL, () -> doCrawlCompany(companyCode, triggerType));
+    }
+
+    private CrawlRunLog doCrawlCompany(String companyCode, String triggerType) {
         JobSiteAdapter adapter = adapters.stream()
                 .filter(a -> a.companyCode().equalsIgnoreCase(companyCode))
                 .findFirst()

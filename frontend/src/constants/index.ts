@@ -3,6 +3,11 @@ import type { CompanyCode, CrawlStatus, DeliveryStatus, JobType, NotifyChannel }
 export const COMPANY_META: Record<CompanyCode, { label: string; short: string; color: string; soft: string }> = {
   BAIDU: { label: '百度', short: 'BD', color: '#2563eb', soft: '#eff6ff' },
   NETEASE: { label: '网易', short: 'NE', color: '#dc2626', soft: '#fef2f2' },
+  ALIBABA: { label: '阿里', short: 'AL', color: '#ea580c', soft: '#fff7ed' },
+  KUAISHOU: { label: '快手', short: 'KS', color: '#f97316', soft: '#fff7ed' },
+  XIAOHONGSHU: { label: '小红书', short: 'XHS', color: '#e11d48', soft: '#fff1f2' },
+  MEITUAN: { label: '美团', short: 'MT', color: '#ca8a04', soft: '#fefce8' },
+  BILIBILI: { label: '哔哩哔哩', short: 'BL', color: '#0284c7', soft: '#f0f9ff' },
 }
 
 export const JOB_TYPE_META: Record<JobType, { label: string; color: string; soft: string }> = {

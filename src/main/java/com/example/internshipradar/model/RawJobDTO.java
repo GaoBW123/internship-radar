@@ -3,7 +3,7 @@ package com.example.internshipradar.model;
 import java.time.LocalDateTime;
 
 public record RawJobDTO(
-        String companyCode,      // BAIDU / NETEASE
+        String companyCode,      // BAIDU / NETEASE / ALIBABA / KUAISHOU / XIAOHONGSHU / MEITUAN / BILIBILI
         String externalJobId,    // 官网原始ID
         String title,
         String department,

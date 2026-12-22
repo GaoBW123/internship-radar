@@ -13,13 +13,6 @@ spring:
 
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    hikari:
-      pool-name: RadarHikariPool
-      minimum-idle: 4
-      maximum-pool-size: 12        # 2核4G服务器控制连接数上限，避免MySQL线程开销过大
-      connection-timeout: 5000
-      idle-timeout: 300000
-      max-lifetime: 1200000
   data:
     redis:
       host: ${REDIS_HOST:127.0.0.1}
@@ -76,6 +69,9 @@ radar:
         - "03"
         - "05"
         - "07"
+    kuaishou:
+      # 站点 robots.txt 当前 Disallow: /，默认关闭；确认授权后才开启
+      enabled: ${RADAR_CRAWL_KUAISHOU_ENABLED:false}
   subscription:
     # 确认邮件里的前端链接前缀，不带 #
     public-base-url: ${APP_PUBLIC_BASE_URL:http://127.0.0.1:5173}
@@ -112,8 +108,48 @@ radar:
       EMAIL: ${RADAR_RATE_LIMIT_EMAIL_QPS:5}
       FEISHU: ${RADAR_RATE_LIMIT_FEISHU_QPS:10}
       WEBHOOK: ${RADAR_RATE_LIMIT_WEBHOOK_QPS:20}
+  hot-cache:
+    logical-ttl-seconds: ${RADAR_HOT_CACHE_LOGICAL_TTL_SECONDS:10}
+    physical-ttl-seconds: ${RADAR_HOT_CACHE_PHYSICAL_TTL_SECONDS:120}
+    max-entries: ${RADAR_HOT_CACHE_MAX_ENTRIES:32}
+    default-limit: ${RADAR_HOT_CACHE_DEFAULT_LIMIT:10}
+    max-limit: ${RADAR_HOT_CACHE_MAX_LIMIT:30}
+    refresh-threads: ${RADAR_HOT_CACHE_REFRESH_THREADS:2}
   bench:
     enabled: ${RADAR_BENCH_ENABLED:false}
+  data-pools:
+    web-read:
+      pool-name: RadarWebReadPool
+      maximum-pool-size: ${RADAR_DB_WEB_MAX:8}
+      minimum-idle: ${RADAR_DB_WEB_MIN:2}
+      connection-timeout-ms: 3000
+      idle-timeout-ms: 300000
+      max-lifetime-ms: 1200000
+      validation-timeout-ms: 1000
+    crawl:
+      pool-name: RadarCrawlPool
+      maximum-pool-size: ${RADAR_DB_CRAWL_MAX:3}
+      minimum-idle: ${RADAR_DB_CRAWL_MIN:1}
+      connection-timeout-ms: 5000
+      idle-timeout-ms: 300000
+      max-lifetime-ms: 1200000
+      validation-timeout-ms: 1000
+    matching:
+      pool-name: RadarMatchingPool
+      maximum-pool-size: ${RADAR_DB_MATCHING_MAX:4}
+      minimum-idle: ${RADAR_DB_MATCHING_MIN:1}
+      connection-timeout-ms: 5000
+      idle-timeout-ms: 300000
+      max-lifetime-ms: 1200000
+      validation-timeout-ms: 1000
+    delivery:
+      pool-name: RadarDeliveryPool
+      maximum-pool-size: ${RADAR_DB_DELIVERY_MAX:4}
+      minimum-idle: ${RADAR_DB_DELIVERY_MIN:1}
+      connection-timeout-ms: 5000
+      idle-timeout-ms: 300000
+      max-lifetime-ms: 1200000
+      validation-timeout-ms: 1000
 aliyun:
   dm:
     access-key-id: ${ALIYUN_DM_ACCESS_KEY_ID:}

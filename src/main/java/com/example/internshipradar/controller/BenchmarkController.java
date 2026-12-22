@@ -2,10 +2,12 @@ package com.example.internshipradar.controller;
 
 import com.example.internshipradar.model.MatchBenchmarkResult;
 import com.example.internshipradar.model.IndexBenchmarkResult;
+import com.example.internshipradar.model.HotCacheStatsView;
 import com.example.internshipradar.model.JobCacheStatsView;
 import com.example.internshipradar.model.RateLimitProbeResult;
 import com.example.internshipradar.service.BaselineBenchmarkService;
 import com.example.internshipradar.service.ChannelRateLimiter;
+import com.example.internshipradar.service.HotJobCacheService;
 import com.example.internshipradar.service.JobPageCacheService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -24,6 +26,7 @@ public class BenchmarkController {
     private final BaselineBenchmarkService baselineBenchmarkService;
     private final JobPageCacheService jobPageCacheService;
     private final ChannelRateLimiter channelRateLimiter;
+    private final HotJobCacheService hotJobCacheService;
 
     @PostMapping("/match")
     public MatchBenchmarkResult match(
@@ -54,5 +57,15 @@ public class BenchmarkController {
             @RequestParam(defaultValue = "EMAIL") String channel,
             @RequestParam(defaultValue = "20") int attempts) {
         return channelRateLimiter.probe(channel, Math.max(1, Math.min(10_000, attempts)));
+    }
+
+    @GetMapping("/hot-cache/stats")
+    public HotCacheStatsView hotCacheStats() {
+        return hotJobCacheService.stats();
+    }
+
+    @PostMapping("/hot-cache/invalidate")
+    public void invalidateHotCache() {
+        hotJobCacheService.invalidateAll();
     }
 }

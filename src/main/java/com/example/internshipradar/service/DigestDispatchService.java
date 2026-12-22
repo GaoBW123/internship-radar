@@ -3,6 +3,8 @@ package com.example.internshipradar.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.example.internshipradar.config.MessagingNames;
+import com.example.internshipradar.config.WorkloadContext;
+import com.example.internshipradar.config.WorkloadPool;
 import com.example.internshipradar.entity.DeliveryRecord;
 import com.example.internshipradar.entity.DigestCandidate;
 import com.example.internshipradar.entity.JobPosting;
@@ -44,7 +46,8 @@ public class DigestDispatchService {
 
     public int dispatchPending(Integer onlyRuleId) {
         synchronized (dispatchLock) {
-            Integer result = transactionTemplate.execute(status -> dispatchInternal(onlyRuleId));
+            Integer result = WorkloadContext.call(WorkloadPool.DELIVERY,
+                    () -> transactionTemplate.execute(status -> dispatchInternal(onlyRuleId)));
             return result == null ? 0 : result;
         }
     }

@@ -1,4 +1,4 @@
-export type CompanyCode = 'BAIDU' | 'NETEASE'
+export type CompanyCode = 'BAIDU' | 'NETEASE' | 'ALIBABA' | 'KUAISHOU' | 'XIAOHONGSHU' | 'MEITUAN' | 'BILIBILI'
 export type JobType = 'INTERN' | 'CAMPUS'
 export type JobStatus = 'ONLINE' | 'OFFLINE'
 export type NotifyChannel = 'FEISHU' | 'EMAIL' | 'WEBHOOK'
@@ -46,6 +46,11 @@ export interface JobQueryParams {
   /** 透传上一页返回的 keyset nextCursor */
   cursor?: string | null
   size?: number
+}
+
+export interface HotJobPage {
+  items: JobPosting[]
+  generatedAt: string
 }
 
 export interface SubscriptionRule {
@@ -112,6 +117,12 @@ export interface CrawlRunLog {
   errorMsg?: string
   startedAt: string
   finishedAt?: string
+}
+
+export interface CrawlSourceStatus {
+  companyCode: CompanyCode
+  enabled: boolean
+  disabledReason: string
 }
 
 export interface ServiceStatus {

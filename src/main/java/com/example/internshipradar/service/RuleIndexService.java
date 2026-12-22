@@ -1,6 +1,8 @@
 package com.example.internshipradar.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.example.internshipradar.config.WorkloadContext;
+import com.example.internshipradar.config.WorkloadPool;
 import com.example.internshipradar.entity.SubscriptionRule;
 import com.example.internshipradar.mapper.SubscriptionRuleMapper;
 import jakarta.annotation.PostConstruct;
@@ -92,21 +94,22 @@ public class RuleIndexService {
     }
 
     private String readFingerprint() {
-        return jdbcTemplate.queryForObject(
+        return WorkloadContext.call(WorkloadPool.MATCHING, () -> jdbcTemplate.queryForObject(
                 """
                 SELECT CONCAT(COUNT(*), ':', COALESCE(SUM(version), 0), ':', COALESCE(MAX(id), 0),
                               ':', COALESCE(UNIX_TIMESTAMP(MAX(updated_at)), 0))
                 FROM subscription_rule
                 """,
-                String.class);
+                String.class));
     }
 
     private RuleIndexSnapshot buildSnapshot() {
         long startedAt = System.nanoTime();
-        List<SubscriptionRule> rules = subscriptionRuleMapper.selectList(
-                Wrappers.<SubscriptionRule>lambdaQuery()
-                        .eq(SubscriptionRule::getEnabled, true)
-                        .orderByAsc(SubscriptionRule::getId));
+        List<SubscriptionRule> rules = WorkloadContext.call(WorkloadPool.MATCHING,
+                () -> subscriptionRuleMapper.selectList(
+                        Wrappers.<SubscriptionRule>lambdaQuery()
+                                .eq(SubscriptionRule::getEnabled, true)
+                                .orderByAsc(SubscriptionRule::getId)));
 
         Map<Integer, SubscriptionRule> rulesById = new LinkedHashMap<>();
         Map<String, RoaringBitmap> companyRules = new HashMap<>();

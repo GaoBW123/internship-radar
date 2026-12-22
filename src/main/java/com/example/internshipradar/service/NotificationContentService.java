@@ -124,6 +124,11 @@ public class NotificationContentService {
         return switch (companyCode == null ? "" : companyCode.toUpperCase()) {
             case "BAIDU" -> "百度";
             case "NETEASE" -> "网易";
+            case "ALIBABA" -> "阿里";
+            case "KUAISHOU" -> "快手";
+            case "XIAOHONGSHU" -> "小红书";
+            case "MEITUAN" -> "美团";
+            case "BILIBILI" -> "哔哩哔哩";
             default -> companyCode == null ? "未知公司" : companyCode;
         };
     }

@@ -1,0 +1,24 @@
+{
+  "scenario": "hot-cache logical expiry, bench logicalTtl=2s",
+  "firstGeneratedAt": "2026-12-22T12:08:23.2599592",
+  "initialLoadSuccessCount": 1,
+  "secondRequestElapsedMs": 8.5,
+  "secondGeneratedAt": "2026-12-22T12:08:23.2599592",
+  "staleServedOnSecond": true,
+  "loadSuccessCountAfterSecond": 2,
+  "thirdGeneratedAt": "2026-12-22T12:08:26.2853139",
+  "refreshedAfterWait": true,
+  "finalStats": {
+    "logicalTtlSeconds": 2,
+    "physicalTtlSeconds": 120,
+    "hitCount": 2,
+    "missCount": 2,
+    "loadSuccessCount": 2,
+    "loadFailureCount": 0,
+    "totalLoadTimeMs": 47,
+    "cacheSize": 1,
+    "defaultLimit": 10,
+    "maxLimit": 30
+  },
+  "itemsCount": 5
+}

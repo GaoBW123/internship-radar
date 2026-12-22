@@ -2,8 +2,10 @@
 import { onMounted, reactive, ref } from 'vue'
 import { Search } from '@element-plus/icons-vue'
 import { fetchJobs } from '../api/radar'
+import { fetchHotJobs } from '../api/hot'
 import {
   CITY_OPTIONS,
+  COMPANY_META,
   SEND_TIME_TEXT,
   TAG_OPTIONS,
   companyLabel,
@@ -25,6 +27,7 @@ const filters = reactive({
 })
 
 const items = ref<JobPosting[]>([])
+const hotJobs = ref<JobPosting[]>([])
 const loading = ref(false)
 const usingDemo = ref(false)
 const pageIndex = ref(1)
@@ -96,6 +99,15 @@ async function loadCurrent() {
     loadDemoPage()
   } finally {
     loading.value = false
+  }
+}
+
+async function loadHotJobs() {
+  try {
+    const page = await fetchHotJobs(6)
+    hotJobs.value = page.items
+  } catch {
+    hotJobs.value = []
   }
 }
 
@@ -199,14 +211,17 @@ function restartSubscription() {
   submitError.value = ''
 }
 
-onMounted(search)
+onMounted(() => {
+  search()
+  loadHotJobs()
+})
 </script>
 
 <template>
   <div class="home-page">
     <section class="home-intro">
       <h1>校招与实习岗位</h1>
-      <p>百度、网易官网最新技术类岗位。每天 {{ SEND_TIME_TEXT }} 汇总发送到邮箱，不用注册账号。</p>
+      <p>聚合多家互联网公司官网技术类校招与实习岗位。每天 {{ SEND_TIME_TEXT }} 汇总发送到邮箱，不用注册账号。</p>
     </section>
 
     <div class="home-layout">
@@ -214,6 +229,25 @@ onMounted(search)
         <div class="panel-head">
           <h2>在招岗位</h2>
           <span class="panel-note">{{ usingDemo ? '演示数据' : '官网实时数据' }} · 按官网时间倒序</span>
+        </div>
+
+        <div v-if="hotJobs.length" class="hot-board">
+          <div class="hot-board-head">
+            <span class="hot-board-title">热门开招</span>
+            <span class="hot-board-note">最近放出的岗位</span>
+          </div>
+          <div class="hot-list">
+            <button
+              v-for="job in hotJobs"
+              :key="`hot-${job.id}`"
+              type="button"
+              class="hot-chip"
+              @click="openJob(job)"
+            >
+              <span class="hot-company">{{ companyLabel(job.companyCode) }}</span>
+              <span class="hot-title">{{ job.title }}</span>
+            </button>
+          </div>
         </div>
 
         <div class="job-filters">
@@ -229,8 +263,12 @@ onMounted(search)
             </template>
           </el-input>
           <el-select v-model="filters.companyCode" class="filter-select" clearable placeholder="全部公司" @change="search">
-            <el-option label="百度" value="BAIDU" />
-            <el-option label="网易" value="NETEASE" />
+            <el-option
+              v-for="(meta, code) in COMPANY_META"
+              :key="code"
+              :label="meta.label"
+              :value="code"
+            />
           </el-select>
           <el-select v-model="filters.jobType" class="filter-select" clearable placeholder="全部类型" @change="search">
             <el-option label="实习" value="INTERN" />
@@ -454,6 +492,73 @@ onMounted(search)
 .panel-note {
   color: var(--muted-2);
   font-size: 12px;
+}
+
+.hot-board {
+  margin: 12px 20px 0;
+  padding: 11px 13px 12px;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #eff6ff, #f8fafc);
+}
+
+.hot-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hot-board-title {
+  color: #1e3a8a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.hot-board-note {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.hot-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.hot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid #dbeafe;
+  border-radius: 999px;
+  color: #334155;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+
+.hot-chip:hover {
+  border-color: #60a5fa;
+  color: #1d4ed8;
+}
+
+.hot-company {
+  color: #2563eb;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hot-title {
+  overflow: hidden;
+  max-width: 210px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .job-filters {

@@ -2,6 +2,8 @@ package com.example.internshipradar.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.example.internshipradar.config.DispatchProperties;
+import com.example.internshipradar.config.WorkloadContext;
+import com.example.internshipradar.config.WorkloadPool;
 import com.example.internshipradar.entity.OutboxMessage;
 import com.example.internshipradar.mapper.OutboxMessageMapper;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,10 @@ public class OutboxPublisher {
 
     @Scheduled(initialDelay = 8000, fixedDelayString = "${radar.dispatch.outbox-poll-ms:2000}")
     public void publishPending() {
+        WorkloadContext.run(WorkloadPool.DELIVERY, this::publishPendingInternal);
+    }
+
+    private void publishPendingInternal() {
         int batchSize = Math.max(1, dispatchProperties.getOutboxBatchSize());
         List<OutboxMessage> messages = outboxMessageMapper.selectList(
                 Wrappers.<OutboxMessage>lambdaQuery()

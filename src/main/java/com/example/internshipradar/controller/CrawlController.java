@@ -1,9 +1,11 @@
 package com.example.internshipradar.controller;
 
 import com.example.internshipradar.entity.CrawlRunLog;
+import com.example.internshipradar.model.CrawlSourceView;
 import com.example.internshipradar.service.JobCrawlService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +24,11 @@ public class CrawlController {
     @PostMapping("/all")
     public List<CrawlRunLog> crawlAll() {
         return jobCrawlService.crawlAll("MANUAL");
+    }
+
+    @GetMapping("/sources")
+    public List<CrawlSourceView> sources() {
+        return jobCrawlService.crawlSources();
     }
 
     @PostMapping("/{companyCode}")

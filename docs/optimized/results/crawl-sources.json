@@ -1,0 +1,37 @@
+[
+  {
+    "companyCode": "ALIBABA",
+    "enabled": true,
+    "disabledReason": ""
+  },
+  {
+    "companyCode": "BAIDU",
+    "enabled": true,
+    "disabledReason": ""
+  },
+  {
+    "companyCode": "BILIBILI",
+    "enabled": true,
+    "disabledReason": ""
+  },
+  {
+    "companyCode": "KUAISHOU",
+    "enabled": false,
+    "disabledReason": "campus.kuaishou.cn/robots.txt 当前为 Disallow: /；默认关闭，确认站点授权后再启用"
+  },
+  {
+    "companyCode": "MEITUAN",
+    "enabled": true,
+    "disabledReason": ""
+  },
+  {
+    "companyCode": "NETEASE",
+    "enabled": true,
+    "disabledReason": ""
+  },
+  {
+    "companyCode": "XIAOHONGSHU",
+    "enabled": true,
+    "disabledReason": ""
+  }
+]

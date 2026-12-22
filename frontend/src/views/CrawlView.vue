@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Refresh } from '@element-plus/icons-vue'
 import CompanyBadge from '../components/CompanyBadge.vue'
 import { COMPANY_META, CRAWL_STATUS_META } from '../constants'
 import { useRadarStore } from '../stores/radar'
+import { fetchCrawlSources } from '../api/radar'
 import type { CompanyCode, CrawlRunLog } from '../types'
 import { formatDateTime, formatDuration } from '../utils/format'
 
@@ -17,6 +18,7 @@ interface SourceCard {
 }
 
 const store = useRadarStore()
+const sourceStatus = ref<Record<string, { enabled: boolean; disabledReason: string }>>({})
 
 const sources: SourceCard[] = [
   {
@@ -33,7 +35,68 @@ const sources: SourceCard[] = [
     description: '校招按 positionType 筛选技术与人工智能；实习按 postType 筛选技术、游戏程序、游戏测试和人工智能。',
     filters: ['校招 positionType=1/2', '实习 postType=01/03/05/07', 'project 103 · workType=1'],
   },
+  {
+    code: 'ALIBABA',
+    name: '阿里招聘',
+    tagline: '校招 + 实习 · 技术类',
+    description: '每次先自动发现当前招聘批次，带匿名 XSRF 校验；只抓取技术类，批次与岗位均按 ID 去重。',
+    filters: ['批次自动发现', 'subCategories=11 · 技术类', '100 条/页'],
+  },
+  {
+    code: 'KUAISHOU',
+    name: '快手招聘',
+    tagline: '校招 + 实习 · 算法 + 工程',
+    description: '自动发现当前届批次并筛算法/工程类；站点 robots.txt 当前为 Disallow: /，默认关闭，确认授权后才可启用。',
+    filters: ['robots.txt 待授权', '当前届批次', 'algorithm + engeering'],
+  },
+  {
+    code: 'XIAOHONGSHU',
+    name: '小红书招聘',
+    tagline: '校招 + 实习 · 技术方向',
+    description: '按官方 tech 职类筛选；campus 与 intern 两池按 positionId 去重，Ace 等实习项目按项目名称归类。',
+    filters: ['jobType=tech', 'campus + intern 去重', '100 条/页'],
+  },
+  {
+    code: 'MEITUAN',
+    name: '美团招聘',
+    tagline: '校招 + 实习 · 技术类',
+    description: '列表接口直接含完整 JD；拉取后按 jobFamily=技术类本地过滤，不调用逐条详情接口。',
+    filters: ['jobFamily=技术类', 'pageSize=200', '列表含完整 JD'],
+  },
+  {
+    code: 'BILIBILI',
+    name: '哔哩哔哩招聘',
+    tagline: '校招 + 实习 · 技术类（AI 可选）',
+    description: '先获取匿名 CSRF，再用 postCodeList 筛选；默认技术类 01，可配置追加 AI 类 13，无需登录。',
+    filters: ['postCodeList=01', '匿名 CSRF', '100 条/页'],
+  },
 ]
+
+function isSourceEnabled(code: CompanyCode) {
+  const status = sourceStatus.value[code]
+  if (status) return status.enabled
+  return code !== 'KUAISHOU'
+}
+
+function sourceDisabledReason(code: CompanyCode) {
+  const status = sourceStatus.value[code]
+  if (status) return status.disabledReason
+  return code === 'KUAISHOU' ? '站点 robots.txt 未授权，默认关闭' : ''
+}
+
+onMounted(async () => {
+  try {
+    const list = await fetchCrawlSources()
+    sourceStatus.value = Object.fromEntries(
+      list.map((item) => [
+        item.companyCode,
+        { enabled: item.enabled, disabledReason: item.disabledReason },
+      ]),
+    )
+  } catch {
+    // 后端离线时保留默认开关：快手关闭，其余按可用来源展示
+  }
+})
 
 const sortedRuns = computed(() =>
   [...store.crawlRuns].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 40),
@@ -80,7 +143,7 @@ async function triggerAll() {
     <section class="crawl-toolbar">
       <div class="toolbar-left">
         <span class="soft-pill teal"><span class="dot green" /> 手动触发 · 官网筛选参数已生效</span>
-        <span class="muted">采集任务串行执行，耗时较长的百度任务会占用请求约十余秒</span>
+        <span class="muted">采集任务串行执行；阿里、小红书等分页源耗时较长，请求会等待全部完成</span>
       </div>
       <el-button type="primary" :loading="Boolean(store.crawlLoading.ALL)" @click="triggerAll">
         <el-icon><Refresh /></el-icon>
@@ -150,16 +213,18 @@ async function triggerAll() {
         <div v-else class="last-run empty-last">尚未执行采集</div>
 
         <div class="source-foot">
-          <span class="muted">单源手动触发</span>
+          <span class="muted">
+            {{ isSourceEnabled(source.code) ? '单源手动触发' : sourceDisabledReason(source.code) }}
+          </span>
           <el-button
             type="primary"
             plain
             :loading="isLoading(source.code)"
-            :disabled="Boolean(store.crawlLoading.ALL)"
+            :disabled="Boolean(store.crawlLoading.ALL) || !isSourceEnabled(source.code)"
             @click="trigger(source.code)"
           >
             <el-icon><Refresh /></el-icon>
-            手动采集
+            {{ isSourceEnabled(source.code) ? '手动采集' : '来源未启用' }}
           </el-button>
         </div>
       </article>

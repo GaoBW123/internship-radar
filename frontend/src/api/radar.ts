@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { CompanyCode, CrawlRunLog, JobPage, JobQueryParams } from '../types'
+import type { CompanyCode, CrawlRunLog, CrawlSourceStatus, JobPage, JobQueryParams } from '../types'
 
 const http = axios.create({
   baseURL: '/api',
@@ -33,6 +33,11 @@ export async function triggerAllCrawl(): Promise<CrawlRunLog[]> {
   const { data } = await http.post<CrawlRunLog[]>('/crawl/all', null, {
     timeout: 240_000,
   })
+  return data
+}
+
+export async function fetchCrawlSources(): Promise<CrawlSourceStatus[]> {
+  const { data } = await http.get<CrawlSourceStatus[]>('/crawl/sources')
   return data
 }
 

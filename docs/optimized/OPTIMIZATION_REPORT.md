@@ -7,6 +7,8 @@
   10,000 岗位、1,000 订阅者、1,000 条过滤规则 + 1 条 catch-all 规则，1,001 条启用规则。
 - 环境：本地 Windows 开发机，8 逻辑处理器；Java 17；MySQL 8.0.33 本机；RabbitMQ 3.13.7 在 `192.168.56.128` 的 `radar-bench` vhost；Redis 在 `192.168.56.128` 的独立 DB 5。仍不是最终 2 核 4G 部署环境，绝对 QPS 不能直接当作目标服务器结果。
 
+> 后续进展：热门开招榜、四连接池隔离、HikariCP 分池调优、阿里/快手/小红书/美团/哔哩哔哩数据源见 [ROUND3_REPORT.md](ROUND3_REPORT.md)。
+
 ## 1. 本轮实现的优化
 
 ### 1.1 规则匹配：RoaringBitmap 倒排索引
@@ -127,5 +129,5 @@ curl.exe -X POST -H "X-Admin-Token: radar-dev-admin-token" `
 ## 5. 尚未完成
 
 - JMeter 场景化压测脚本；Docker Compose/资源限制和 GitHub Actions。
-- 四池物理隔离、HikariCP 精细调优、故障注入开关。
-- “热门开招榜单”独立接口及逻辑过期 + 异步重建（当前缓存采用 TTL + 版本 + Pub/Sub + 单飞，尚无独立榜单接口）。
+- 故障注入开关。
+- 四池物理隔离、HikariCP 分池调优和“热门开招榜”逻辑过期 + 异步重建已在第三轮完成，见 [ROUND3_REPORT.md](ROUND3_REPORT.md)。

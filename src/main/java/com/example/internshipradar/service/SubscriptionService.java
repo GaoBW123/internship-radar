@@ -31,7 +31,8 @@ public class SubscriptionService {
     private static final String STATUS_PENDING = "PENDING";
     private static final String STATUS_ACTIVE = "ACTIVE";
     private static final String STATUS_UNSUBSCRIBED = "UNSUBSCRIBED";
-    private static final List<String> DEFAULT_COMPANIES = List.of("BAIDU", "NETEASE");
+    private static final List<String> DEFAULT_COMPANIES = List.of(
+            "BAIDU", "NETEASE", "ALIBABA", "KUAISHOU", "XIAOHONGSHU", "MEITUAN", "BILIBILI");
 
     private final SubscriberMapper subscriberMapper;
     private final SubscriptionRuleMapper subscriptionRuleMapper;

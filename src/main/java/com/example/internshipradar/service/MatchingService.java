@@ -3,6 +3,8 @@ package com.example.internshipradar.service;
 import com.example.internshipradar.entity.JobPosting;
 import com.example.internshipradar.entity.DigestCandidate;
 import com.example.internshipradar.entity.SubscriptionRule;
+import com.example.internshipradar.config.WorkloadContext;
+import com.example.internshipradar.config.WorkloadPool;
 import com.example.internshipradar.mapper.DigestCandidateMapper;
 import com.example.internshipradar.mapper.JobPostingMapper;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +47,10 @@ public class MatchingService {
     }
 
     public int matchJob(long jobId) {
+        return WorkloadContext.call(WorkloadPool.MATCHING, () -> matchJobInternal(jobId));
+    }
+
+    private int matchJobInternal(long jobId) {
         JobPosting job = jobPostingMapper.selectById(jobId);
         if (job == null || !"ONLINE".equals(job.getStatus())) {
             return 0;

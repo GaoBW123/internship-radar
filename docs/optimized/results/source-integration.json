@@ -1,0 +1,48 @@
+{
+  "snapshotAt": "2026-12-22",
+  "environment": "dev+bench, Hikari 四池启用，Redis DB 5",
+  "note": "fetchedCount 为最终技术类过滤后的适配器输出；美团/B站测试库中已有更早一次全类目采集数据，因此本轮 insertedCount 可能为 0。",
+  "sources": [
+    {
+      "companyCode": "ALIBABA",
+      "enabled": true,
+      "technicalFilter": "subCategories=11",
+      "fetchedCount": 793,
+      "status": "SUCCESS",
+      "durationMs": 17804
+    },
+    {
+      "companyCode": "XIAOHONGSHU",
+      "enabled": true,
+      "technicalFilter": "jobType=tech",
+      "fetchedCount": 261,
+      "status": "SUCCESS",
+      "durationMs": 3089
+    },
+    {
+      "companyCode": "MEITUAN",
+      "enabled": true,
+      "technicalFilter": "jobFamily=技术类",
+      "fetchedCount": 306,
+      "status": "SUCCESS",
+      "durationMs": 2655
+    },
+    {
+      "companyCode": "BILIBILI",
+      "enabled": true,
+      "technicalFilter": "postCodeList=[01]",
+      "fetchedCount": 115,
+      "status": "SUCCESS",
+      "durationMs": 964
+    },
+    {
+      "companyCode": "KUAISHOU",
+      "enabled": false,
+      "technicalFilter": "positionCategoryCodes=[algorithm, engeering]",
+      "fetchedCount": 0,
+      "status": "SOURCE_DISABLED",
+      "durationMs": 1,
+      "disabledReason": "campus.kuaishou.cn/robots.txt 当前为 Disallow: /；默认关闭，确认站点授权后再启用"
+    }
+  ]
+}

@@ -14,6 +14,9 @@ radar:
     mode: direct
   digest:
     cron: "0 0 0 1 1 *"
+  hot-cache:
+    # 压测时缩短逻辑过期时间，便于验证异步刷新
+    logical-ttl-seconds: 2
 
 logging:
   level:

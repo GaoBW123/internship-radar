@@ -1,0 +1,52 @@
+﻿{
+    "poolConfig":  [
+                       {
+                           "pool":  "RadarWebReadPool",
+                           "max":  8,
+                           "min":  2
+                       },
+                       {
+                           "pool":  "RadarCrawlPool",
+                           "max":  3,
+                           "min":  1
+                       },
+                       {
+                           "pool":  "RadarMatchingPool",
+                           "max":  4,
+                           "min":  1
+                       },
+                       {
+                           "pool":  "RadarDeliveryPool",
+                           "max":  4,
+                           "min":  1
+                       }
+                   ],
+    "webRead":  {
+                    "RadarMatchingPool":  0,
+                    "RadarCrawlPool":  0,
+                    "RadarWebReadPool":  1,
+                    "RadarDeliveryPool":  0
+                },
+    "matching":  {
+                     "RadarMatchingPool":  14,
+                     "RadarCrawlPool":  0,
+                     "RadarWebReadPool":  0,
+                     "RadarDeliveryPool":  0
+                 },
+    "crawl":  {
+                  "RadarMatchingPool":  1,
+                  "RadarCrawlPool":  3,
+                  "RadarWebReadPool":  0,
+                  "RadarDeliveryPool":  1
+              },
+    "delivery":  {
+                     "RadarMatchingPool":  3,
+                     "RadarCrawlPool":  0,
+                     "RadarWebReadPool":  0,
+                     "RadarDeliveryPool":  102
+                 },
+    "crawlFetched":  306,
+    "crawlStatus":  "SUCCESS",
+    "deliveryId":  9,
+    "deliveryStatus":  "SUCCESS"
+}

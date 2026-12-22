@@ -1,6 +1,8 @@
 package com.example.internshipradar.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.example.internshipradar.config.WorkloadContext;
+import com.example.internshipradar.config.WorkloadPool;
 import com.example.internshipradar.entity.JobPosting;
 import com.example.internshipradar.entity.SubscriptionRule;
 import com.example.internshipradar.mapper.JobPostingMapper;
@@ -28,6 +30,12 @@ public class BaselineBenchmarkService {
 
     public MatchBenchmarkResult runMatchBenchmark(long startJobId, int warmupEvents,
                                                   int eventsPerPass, int passes) {
+        return WorkloadContext.call(WorkloadPool.MATCHING,
+                () -> runMatchBenchmarkInternal(startJobId, warmupEvents, eventsPerPass, passes));
+    }
+
+    private MatchBenchmarkResult runMatchBenchmarkInternal(long startJobId, int warmupEvents,
+                                                           int eventsPerPass, int passes) {
         if (startJobId <= 0) {
             throw ApiException.badRequest("startJobId 必须大于 0");
         }
