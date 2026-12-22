@@ -15,6 +15,8 @@ import com.example.internshipradar.mapper.OutboxMessageMapper;
 import com.example.internshipradar.model.CrawlException;
 import com.example.internshipradar.model.RawJobDTO;
 import com.example.internshipradar.normalizer.JobNormalizer;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,8 +28,15 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -45,17 +54,64 @@ public class JobCrawlService {
     private final ObjectMapper objectMapper;
     private final CrawlProperties props;
     private final JobPageCacheService jobPageCacheService;
+    private final ConcurrentHashMap<String, ReentrantLock> crawlSourceLocks = new ConcurrentHashMap<>();
+    private final ReentrantLock crawlAllLock = new ReentrantLock();
+    private ExecutorService crawlExecutor;
 
-    public synchronized List<CrawlRunLog> crawlAll(String triggerType) {
-        List<CrawlRunLog> logs = new ArrayList<>();
+    @PostConstruct
+    void initializeCrawlExecutor() {
+        int concurrency = Math.max(1, Math.min(8, props.getConcurrency()));
         for (JobSiteAdapter adapter : adapters) {
-            if (!adapter.enabled()) {
-                log.info("Crawl skip disabled source company={}", adapter.companyCode());
-                continue;
-            }
-            logs.add(crawlCompany(adapter.companyCode(), triggerType));
+            crawlSourceLocks.put(adapter.companyCode().toUpperCase(Locale.ROOT), new ReentrantLock());
         }
-        return logs;
+        crawlExecutor = Executors.newFixedThreadPool(concurrency, runnable -> {
+            Thread thread = new Thread(runnable, "crawl-source");
+            thread.setDaemon(true);
+            return thread;
+        });
+        log.info("Crawl executor initialized: concurrency={}", concurrency);
+    }
+
+    @PreDestroy
+    void shutdownCrawlExecutor() {
+        if (crawlExecutor != null) {
+            crawlExecutor.shutdownNow();
+        }
+    }
+
+    public List<CrawlRunLog> crawlAll(String triggerType) {
+        crawlAllLock.lock();
+        try {
+            List<JobSiteAdapter> enabledAdapters = new ArrayList<>();
+            for (JobSiteAdapter adapter : adapters) {
+                if (!adapter.enabled()) {
+                    log.info("Crawl skip disabled source company={}", adapter.companyCode());
+                    continue;
+                }
+                enabledAdapters.add(adapter);
+            }
+            if (enabledAdapters.isEmpty()) {
+                return List.of();
+            }
+            List<Future<CrawlRunLog>> futures = new ArrayList<>();
+            for (JobSiteAdapter adapter : enabledAdapters) {
+                futures.add(crawlExecutor.submit(() -> crawlCompany(adapter.companyCode(), triggerType)));
+            }
+            List<CrawlRunLog> logs = new ArrayList<>();
+            for (Future<CrawlRunLog> future : futures) {
+                try {
+                    logs.add(future.get());
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    log.warn("Crawl wait interrupted");
+                } catch (ExecutionException exception) {
+                    log.error("Crawl source failed unexpectedly", exception.getCause());
+                }
+            }
+            return logs;
+        } finally {
+            crawlAllLock.unlock();
+        }
     }
 
     public List<CrawlSourceView> crawlSources() {
@@ -65,8 +121,18 @@ public class JobCrawlService {
                 .toList();
     }
 
-    public synchronized CrawlRunLog crawlCompany(String companyCode, String triggerType) {
-        return WorkloadContext.call(WorkloadPool.CRAWL, () -> doCrawlCompany(companyCode, triggerType));
+    public CrawlRunLog crawlCompany(String companyCode, String triggerType) {
+        String normalized = companyCode == null ? "" : companyCode.toUpperCase(Locale.ROOT);
+        ReentrantLock lock = crawlSourceLocks.get(normalized);
+        if (lock == null) {
+            throw new IllegalArgumentException("Unknown company: " + companyCode);
+        }
+        lock.lock();
+        try {
+            return WorkloadContext.call(WorkloadPool.CRAWL, () -> doCrawlCompany(companyCode, triggerType));
+        } finally {
+            lock.unlock();
+        }
     }
 
     private CrawlRunLog doCrawlCompany(String companyCode, String triggerType) {

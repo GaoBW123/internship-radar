@@ -143,7 +143,7 @@ async function triggerAll() {
     <section class="crawl-toolbar">
       <div class="toolbar-left">
         <span class="soft-pill teal"><span class="dot green" /> 手动触发 · 官网筛选参数已生效</span>
-        <span class="muted">采集任务串行执行；阿里、小红书等分页源耗时较长，请求会等待全部完成</span>
+        <span class="muted">不同来源按并发度并行采集，单个来源内部分页仍限速；全部采集会等待所有来源完成</span>
       </div>
       <el-button type="primary" :loading="Boolean(store.crawlLoading.ALL)" @click="triggerAll">
         <el-icon><Refresh /></el-icon>

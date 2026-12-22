@@ -1,0 +1,43 @@
+{
+  "trigger": "MANUAL /api/crawl/all",
+  "concurrency": 3,
+  "elapsedSeconds": 32,
+  "sources": [
+    {
+      "companyCode": "ALIBABA",
+      "status": "SUCCESS",
+      "fetchedCount": 783,
+      "durationMs": 31755
+    },
+    {
+      "companyCode": "BAIDU",
+      "status": "SUCCESS",
+      "fetchedCount": 279,
+      "durationMs": 25656
+    },
+    {
+      "companyCode": "BILIBILI",
+      "status": "SUCCESS",
+      "fetchedCount": 115,
+      "durationMs": 6268
+    },
+    {
+      "companyCode": "MEITUAN",
+      "status": "SUCCESS",
+      "fetchedCount": 306,
+      "durationMs": 11109
+    },
+    {
+      "companyCode": "NETEASE",
+      "status": "SUCCESS",
+      "fetchedCount": 92,
+      "durationMs": 5582
+    },
+    {
+      "companyCode": "XIAOHONGSHU",
+      "status": "SUCCESS",
+      "fetchedCount": 261,
+      "durationMs": 4876
+    }
+  ]
+}

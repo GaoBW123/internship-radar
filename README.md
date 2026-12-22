@@ -136,10 +136,10 @@ DirectMail 配置使用 `aliyun.dm.*`（endpoint、发件地址和发件人别�
 
 ### 定时采集
 
-- `CrawlScheduler` 默认在每天 `06:00–23:45` 每 `15` 分钟触发一次（`00:00–05:59` 不采集），调用 `JobCrawlService.crawlAll("SCHEDULED")`，按来源串行采集全部默认启用来源；快手来源默认关闭，会被跳过。网站新增岗位最多延迟一个采集周期，`JobCrawlService` 成功后立即失效岗位列表缓存。
+- `CrawlScheduler` 默认在每天 `06:00–23:45` 每 `15` 分钟触发一次（`00:00–05:59` 不采集），调用 `JobCrawlService.crawlAll("SCHEDULED")`；不同来源按 `radar.crawl.concurrency`（默认 3）并行采集，每个来源内部仍按 `requestIntervalMs` 逐页限速；快手来源默认关闭，会被跳过。网站新增岗位最多延迟一个采集周期，`JobCrawlService` 成功后立即失效岗位列表缓存。
 - 采集频率只影响网站数据刷新；邮件汇总仍由 `radar.digest.cron` 控制，维持每天 `09:00 / 13:00 / 18:00`，短时新增岗位会在下一次汇总中发出。
 - 白天每 15 分钟全量扫描会增加外部站点请求量；当前正常一轮约几十秒，15 分钟间隔有余量。若某个来源频繁超时或限流，可通过 `RADAR_CRAWL_SCHEDULE_CRON` 调大全局间隔或调整采集时段，后续也可按来源拆分频率。
-- `JobCrawlService` 的 `crawlAll` / `crawlCompany` 已同步化，手工采集与定时采集不会并发抓取同一来源；每个来源的失败会写入 `crawl_run_log`，不会中断其他来源。
+- `crawlAll` 与单来源手工采集通过“全局全量采集锁 + 每来源独立锁”协调：不同来源可以并行，同一来源不会被手工/定时重复并发抓取。每个来源的失败会写入 `crawl_run_log`，不会中断其他来源。
 - 可通过 `RADAR_CRAWL_SCHEDULE_ENABLED`、`RADAR_CRAWL_SCHEDULE_CRON`、`RADAR_CRAWL_SCHEDULE_ZONE` 覆盖开关、cron 和时区；`bench` profile 默认关闭定时采集。
 
 ### 优化版链路
@@ -250,3 +250,8 @@ GET /api/jobs
 - 美团：列表接口直接返回 `jobDuty` / `jobRequirement`，不调用逐条详情；按 `jobFamily=技术类` 在适配器内过滤，`pageSize=200`。
 - 哔哩哔哩：先匿名获取 CSRF，再按 `postCodeList=["01"]` 请求；CSRF 失效（code=-3）时刷新并重试一次；描述字段中职责与要求混排，适配器按“任职要求/工作要求/岗位要求”等标记拆分。
 - 详细来源字段、官方接口限制与验证结果见 [`docs/optimized/ROUND3_REPORT.md`](docs/optimized/ROUND3_REPORT.md)。
+
+## 部署配置（目标 4 核 4G）
+
+- 4C4G 的 JVM、Tomcat、Hikari、MySQL、Redis、RabbitMQ 资源配置建议和两种部署拓扑见 [`docs/DEPLOYMENT_4C4G.md`](docs/DEPLOYMENT_4C4G.md)。
+- 目前公开订阅仍是邮箱订阅；飞书/Webhook 作为投递渠道保留在后端规则接口中，不新增前端飞书订阅窗口。

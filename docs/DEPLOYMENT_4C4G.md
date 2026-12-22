@@ -1,0 +1,51 @@
+# 4 核 4G 部署配置建议
+
+> 当前仓库尚未提供 Dockerfile/Docker Compose 和 GitHub Actions；本文是目标部署资源规划，不是已完成部署的说明。以下参数需在目标环境压测后微调。
+
+## 1. 推荐拓扑
+
+优先方案：**4C4G 运行 Spring Boot + MySQL（可选加 Nginx），RabbitMQ/Redis 放在现有独立 VM 或云托管**。这样应用可以拿到 1.5–2G 的堆，Rabbit 也不会和 MySQL/JVM 抢内存。
+
+如果必须全部放同一台 4C4G（MySQL、Redis、RabbitMQ、后端、Nginx 同机），可以运行，但内存余量很紧，建议严格设置容器/进程内存上限，避免 OOM 连锁故障。
+
+## 2. 全栈同机时的一组保守预算
+
+| 组件 | 容器/进程上限 | 关键参数 |
+|---|---:|---|
+| OS + Docker | 约 0.7–0.9G | 预留，不分配业务 |
+| Spring Boot | 1.5G | `-Xms768m -Xmx1024m -XX:MaxMetaspaceSize=192m -XX:+UseG1GC`，Tomcat max threads=100 |
+| MySQL 8 | 1.0G | `innodb_buffer_pool_size=512M`，`max_connections=100` |
+| RabbitMQ | 384M | `vm_memory_high_watermark.relative=0.60`，盘上保留至少 1G |
+| Redis | 160M | `maxmemory=128mb`，`maxmemory-policy=volatile-lru` |
+| Nginx | 32M | 前端静态资源 + `/api`、`/actuator` 反向代理 |
+
+以上不是“每项都会同时打满”的承诺；如果 Rabbit 或 MySQL 持续接近上限，优先把 Rabbit/Redis 移到独立 VM，而不是继续压低 JVM 堆。
+
+## 3. 如果 RabbitMQ/Redis 保持独立
+
+- Spring Boot 可给 `-Xms1g -Xmx1536m`，容器上限 2.0–2.5G。
+- MySQL 若也在同机，给它约 1.0–1.2G、`innodb_buffer_pool_size=512M–768M`；MySQL 独立时，4C4G 主要留给 Java/Nginx。
+- 当前 Hikari 默认池上限合计 19：Web 读 8、采集 3、规则匹配 4、异步触达 4；MinIdle 合计 5。这个规模对 4C4G 够用，不建议一开始把连接数调大；先看连接等待和 MySQL CPU。
+- 采集来源并发默认 3（`RADAR_CRAWL_CONCURRENCY=3`），每个来源内部仍按 800ms 分页间隔限速；这个并发主要影响全量采集耗时，不是吞吐瓶颈。
+
+## 4. 生产 profile 中的应用侧配置
+
+- `application-prod.yml` 已设置 Tomcat `max=100 / min-spare=10 / accept-count=100`。
+- 四连接池配置在 `radar.data-pools.*`，对应环境变量 `RADAR_DB_WEB_MAX/MIN`、`RADAR_DB_CRAWL_MAX/MIN`、`RADAR_DB_MATCHING_MAX/MIN`、`RADAR_DB_DELIVERY_MAX/MIN`。
+- 定时采集默认 `06:00–23:45` 每 15 分钟，00:00–05:59 不采集；`bench` profile 默认关闭定时采集。
+- 邮件汇总仍为每天 `09:00 / 13:00 / 18:00`，与采集频率解耦。
+- 生产必须覆盖 `MYSQL_*`、`REDIS_*`、`RABBITMQ_*`、`ALIYUN_DM_*`、`RADAR_ADMIN_TOKEN`；`.env.example` 只列变量名，不保存密码。
+
+## 5. JDK 与线程
+
+建议 Java 17 + G1GC，启动参数示例（按是否同机二选一）：
+
+```text
+# 中间件独立
+-Xms1g -Xmx1536m -XX:MaxMetaspaceSize=256m -XX:+UseG1GC -XX:MaxGCPauseMillis=200
+
+# 全栈同机
+-Xms768m -Xmx1024m -XX:MaxMetaspaceSize=192m -XX:+UseG1GC -XX:MaxGCPauseMillis=200
+```
+
+观察指标：JVM 老年代、GC 停顿、Hikari `connections.pending`/`timeout`、MySQL 连接数、Rabbit 队列深度和 Redis 内存。目标 4C4G 的实际压测数据仍需在部署后补充。

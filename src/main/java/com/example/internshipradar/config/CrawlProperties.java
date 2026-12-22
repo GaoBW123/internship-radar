@@ -25,6 +25,9 @@ public class CrawlProperties {
     /** 连续未探测到多少轮后标记为 OFFLINE */
     private int missOfflineThreshold = 3;
 
+    /** 全量采集时并发抓取的来源数量；单个来源内部仍按 requestIntervalMs 限速 */
+    private int concurrency = 3;
+
     /** HTTP 连接与读取超时（秒） */
     private int connectTimeoutSec = 10;
     private int readTimeoutSec = 15;
