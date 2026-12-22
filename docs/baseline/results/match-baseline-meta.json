@@ -1,0 +1,12 @@
+﻿{
+    "timestamp":  "2026-12-22T10:06:52.8884894+08:00",
+    "pid":  12344,
+    "warmup":  50,
+    "events":  500,
+    "passes":  3,
+    "elapsedSeconds":  106.88,
+    "cpuSecondsDelta":  56.7,
+    "cpuCoreUtilization":  0.531,
+    "workingSetMbBefore":  228.4,
+    "workingSetMbAfter":  258.2
+}

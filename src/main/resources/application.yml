@@ -87,10 +87,12 @@ radar:
   digest:
     cron: "0 0 9,13,18 * * *"
     zone: "Asia/Shanghai"
+  bench:
+    enabled: ${RADAR_BENCH_ENABLED:false}
 aliyun:
   dm:
-    access-key-id: LTAI5t6dUcTUqGpDgDM2zUU4
-    access-key-secret: ZQjrhBT4xaXvEHefOfYcbSfTPEugDf
+    access-key-id: ${ALIYUN_DM_ACCESS_KEY_ID:}
+    access-key-secret: ${ALIYUN_DM_ACCESS_KEY_SECRET:}
     endpoint: dm.aliyuncs.com
     account-name: radar@www.cy520.asia
     from-alias: 实习雷达

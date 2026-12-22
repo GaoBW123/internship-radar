@@ -1,0 +1,21 @@
+{
+  "startedAt": "2026-12-22T10:12:34",
+  "url": "http://127.0.0.1:18082/actuator/health",
+  "concurrency": 50,
+  "warmupSeconds": 2.0,
+  "durationSeconds": 5.0,
+  "requests": 1843,
+  "errors": 0,
+  "rps": 368.6,
+  "statuses": {
+    "200": 1843
+  },
+  "bytesReceived": 90307,
+  "latencyMs": {
+    "avg": 135.1,
+    "p50": 124.53,
+    "p95": 282.29,
+    "p99": 428.27,
+    "max": 930.84
+  }
+}

@@ -41,9 +41,13 @@ public class MatchingService {
             log.warn("JOB_CHANGED 消息缺少有效 jobId");
             return;
         }
+        matchJob(jobId);
+    }
+
+    public int matchJob(long jobId) {
         JobPosting job = jobPostingMapper.selectById(jobId);
         if (job == null || !"ONLINE".equals(job.getStatus())) {
-            return;
+            return 0;
         }
 
         List<SubscriptionRule> rules = subscriptionRuleMapper.selectList(
@@ -57,6 +61,7 @@ public class MatchingService {
             matched += digestCandidateMapper.insertIgnore(rule.getId(), rule.getUserId(), job.getId(), now);
         }
         log.trace("JOB_CHANGED jobId={} rules={} newCandidates={}", jobId, rules.size(), matched);
+        return matched;
     }
 
     private boolean isDeliverable(SubscriptionRule rule) {

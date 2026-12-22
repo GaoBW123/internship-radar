@@ -39,5 +39,11 @@ build/
 /.npm-cache/**
 
 ### Local secrets ###
+.env
+.env.*
+!.env.example
 .env.local
 application-local.yml
+
+### Baseline benchmark runtime logs ###
+docs/baseline/results/*.log

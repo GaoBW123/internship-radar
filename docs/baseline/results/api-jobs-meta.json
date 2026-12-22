@@ -1,0 +1,50 @@
+﻿[
+    {
+        "scenario":  "api-jobs-first-c20",
+        "url":  "http://127.0.0.1:18082/api/jobs?size=20",
+        "concurrency":  20,
+        "durationSeconds":  20,
+        "warmupSeconds":  5,
+        "elapsedSeconds":  25.48,
+        "cpuSecondsDelta":  15.28,
+        "cpuCoreUtilization":  0.6,
+        "workingSetMbBefore":  246.9,
+        "workingSetMbAfter":  279.5
+    },
+    {
+        "scenario":  "api-jobs-deep9000-c20",
+        "url":  "http://127.0.0.1:18082/api/jobs?size=20\u0026cursor=9000",
+        "concurrency":  20,
+        "durationSeconds":  20,
+        "warmupSeconds":  5,
+        "elapsedSeconds":  25.66,
+        "cpuSecondsDelta":  7.92,
+        "cpuCoreUtilization":  0.309,
+        "workingSetMbBefore":  279.5,
+        "workingSetMbAfter":  292.6
+    },
+    {
+        "scenario":  "api-jobs-first-c50",
+        "url":  "http://127.0.0.1:18082/api/jobs?size=20",
+        "concurrency":  50,
+        "durationSeconds":  20,
+        "warmupSeconds":  5,
+        "elapsedSeconds":  26.08,
+        "cpuSecondsDelta":  9.41,
+        "cpuCoreUtilization":  0.361,
+        "workingSetMbBefore":  292.6,
+        "workingSetMbAfter":  300.4
+    },
+    {
+        "scenario":  "api-jobs-deep9000-c50",
+        "url":  "http://127.0.0.1:18082/api/jobs?size=20\u0026cursor=9000",
+        "concurrency":  50,
+        "durationSeconds":  20,
+        "warmupSeconds":  5,
+        "elapsedSeconds":  27.09,
+        "cpuSecondsDelta":  4.97,
+        "cpuCoreUtilization":  0.183,
+        "workingSetMbBefore":  300.4,
+        "workingSetMbAfter":  288.8
+    }
+]

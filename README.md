@@ -88,7 +88,7 @@ npm run build
 
 ### 订阅与规则后端
 
-建表脚本：`sql/001_subscriber.sql`、`sql/002_digest_candidate.sql`。订阅者 `id` 同时作为 `subscription_rule.user_id`；`user_id=1` 保留给现有管理员自用规则，首个订阅者 id 从 2 开始。
+建表脚本：`sql/000_schema.sql`（完整 base 结构）、`sql/001_subscriber.sql`、`sql/002_digest_candidate.sql`。订阅者 `id` 同时作为 `subscription_rule.user_id`；`user_id=1` 保留给现有管理员自用规则，首个订阅者 id 从 2 开始。
 
 公开订阅接口：
 
@@ -108,7 +108,14 @@ npm run build
 
 开发环境默认管理员 token 为 `radar-dev-admin-token`，可通过环境变量 `RADAR_ADMIN_TOKEN` 覆盖；生产 profile 要求显式配置该变量。确认链接的前端地址由 `radar.subscription.public-base-url`（环境变量 `APP_PUBLIC_BASE_URL`）控制，本地默认 `http://127.0.0.1:5173`。
 
-DirectMail 配置使用 `aliyun.dm.*`（AccessKey、endpoint、发件地址和发件人别名）。**注意：目前 AccessKey 以明文写在 `application.yml` 中，提交到 GitHub 前必须迁到环境变量或 GitHub Secrets，并建议轮换已暴露的密钥。**
+DirectMail 配置使用 `aliyun.dm.*`（endpoint、发件地址和发件人别名），AccessKey 只从环境变量读取：
+
+- `ALIYUN_DM_ACCESS_KEY_ID`
+- `ALIYUN_DM_ACCESS_KEY_SECRET`
+
+本地开发可在 IDE 运行配置或终端中设置这两个变量；生产环境使用部署平台环境变量或 GitHub Actions Secrets。仓库中不保存 AccessKey。`.env.example` 只提供变量名清单，Spring Boot 不会自动加载 `.env` 文件。
+
+**安全提醒：** 旧版 `application.yml` 曾包含明文 AccessKey 并推送到 GitHub，旧 AccessKey 应视为已泄露：应先在阿里云控制台禁用并轮换，再继续使用新 Key。仅从当前文件删除不能清除 Git 历史中的旧值；需要清理历史时可以另行重写提交并强制推送。
 
 ### 异步触达与定时汇总
 
@@ -120,7 +127,17 @@ DirectMail 配置使用 `aliyun.dm.*`（AccessKey、endpoint、发件地址和�
 - 开发环境的 RabbitMQ 地址配置在 `application-dev.yml`（`192.168.56.128:5672`，默认账号 `guest/guest`），生产使用 `RABBITMQ_*` 环境变量。
 - 可用 `RADAR_DISPATCH_MODE=direct` 在没有 RabbitMQ 的环境下启动；生产默认使用 `rabbit`。
 
-尚未接入的后续优化：Redis + Lua 分布式限流、Caffeine/Redis 缓存、RoaringBitmap 匹配索引与热更新、JMeter 压测、Docker/CI/CD；当前匹配实现为数据库规则扫描基线，后续用于和完整版做数据对比。
+尚未接入的后续优化：Redis + Lua 分布式限流、Caffeine/Redis 缓存、RoaringBitmap 匹配索引与热更新、JMeter 场景压测、Docker/CI/CD；当前匹配实现为数据库规则扫描基线，后续用于和完整版做数据对比。
+
+### 性能基线与优化前数据
+
+代码冻结为 `v0.1-base` 前已完成第一轮基线采集。详细结果、环境说明、原始 JSON 和复现命令见 [`docs/baseline/BASELINE_REPORT.md`](docs/baseline/BASELINE_REPORT.md)。
+
+- 独立压测库：`internship_radar_bench`，由 `sql/000_schema.sql` + `scripts/bench/seed-baseline.sql` 生成。
+- 数据集：10,000 个岗位、1,000 个订阅者、1,000 条过滤规则 + 1 条 catch-all 规则。
+- `application-bench.yml` 是压测 profile 配置；`radar.bench.enabled` 默认关闭，只有 benchmark 实例开启。
+- 匹配基线通过 `POST /api/admin/bench/match` 采集；接口压测使用 `scripts/bench/http_load.py`。
+- 本轮在本地开发机采集，不是最终 2 核 4G 云服务器；优化前后对比应保持相同数据、环境、脚本和 warmup 口径。
 
 ## 手动采集
 

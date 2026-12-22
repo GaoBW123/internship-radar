@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/internship_radar_bench?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+
+radar:
+  bench:
+    enabled: true
+  dispatch:
+    # 匹配/读接口基准测试不需要外部 MQ；异步可靠性测试时再显式覆盖
+    mode: direct
+  digest:
+    cron: "0 0 0 1 1 *"
+
+logging:
+  level:
+    com.example.internshipradar: INFO
