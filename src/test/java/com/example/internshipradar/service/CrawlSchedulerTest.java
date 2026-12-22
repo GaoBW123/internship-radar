@@ -37,7 +37,7 @@ class CrawlSchedulerTest {
                 .getAnnotation(Scheduled.class);
 
         assertNotNull(scheduled);
-        assertEquals("${radar.crawl.schedule.cron:0 */15 * * * *}", scheduled.cron());
+        assertEquals("${radar.crawl.schedule.cron:0 */15 6-23 * * *}", scheduled.cron());
         assertEquals("${radar.crawl.schedule.zone:Asia/Shanghai}", scheduled.zone());
     }
 }

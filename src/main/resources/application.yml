@@ -43,9 +43,9 @@ radar:
     # 官网已按职位类别筛选，默认不再做本地“计算机类关键词”二次过滤
     local-computer-filter-enabled: false
     schedule:
-      # 定时采集：每 15 分钟串行跑全部启用来源（邮件汇总仍为每天 09/13/18 点）
+      # 定时采集：每天 06:00-23:45 每 15 分钟串行跑启用来源；00:00-05:59 不采集
       enabled: ${RADAR_CRAWL_SCHEDULE_ENABLED:true}
-      cron: "${RADAR_CRAWL_SCHEDULE_CRON:0 */15 * * * *}"
+      cron: "${RADAR_CRAWL_SCHEDULE_CRON:0 */15 6-23 * * *}"
       zone: ${RADAR_CRAWL_SCHEDULE_ZONE:Asia/Shanghai}
     baidu:
       list-url: "https://talent.baidu.com/httservice/getPostListNew"

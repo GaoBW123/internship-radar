@@ -18,7 +18,7 @@ public class CrawlScheduler {
 
     private final JobCrawlService jobCrawlService;
 
-    @Scheduled(cron = "${radar.crawl.schedule.cron:0 */15 * * * *}",
+    @Scheduled(cron = "${radar.crawl.schedule.cron:0 */15 6-23 * * *}",
             zone = "${radar.crawl.schedule.zone:Asia/Shanghai}")
     public void runScheduledCrawl() {
         long startedAt = System.currentTimeMillis();
