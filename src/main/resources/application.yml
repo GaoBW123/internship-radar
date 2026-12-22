@@ -1,0 +1,96 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: internship-radar
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  task:
+    scheduling:
+      pool:
+        size: 4
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: RadarHikariPool
+      minimum-idle: 4
+      maximum-pool-size: 12        # 2核4G服务器控制连接数上限，避免MySQL线程开销过大
+      connection-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+# 提前暴露运行指标端点，供后续智能运维诊断 Agent 取证
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+# 业务公共配置：只放易变或需要显式可见的官网参数，兜底值直接沿用 CrawlProperties
+radar:
+  crawl:
+    # 官网已按职位类别筛选，默认不再做本地“计算机类关键词”二次过滤
+    local-computer-filter-enabled: false
+    baidu:
+      list-url: "https://talent.baidu.com/httservice/getPostListNew"
+      recruit-types:
+        - INTERN
+        - CAMPUS
+      # 官网职位类别编码：1=技术；留空表示抓取全部类别
+      post-types:
+        - "1"
+    netease:
+      list-url: "https://campus.163.com/api/campuspc/position/getJobList"
+      # 103 = 网易互联网2027届校园招聘（校招）
+      project-ids:
+        CAMPUS: "${NETEASE_CAMPUS_PROJECT_ID:103}"
+      # 校招职位类别编码：1=技术，2=人工智能（接口单次只能传一个，适配器会分别请求）
+      campus-position-types:
+        - "1"
+        - "2"
+      # 网易实习走 hr.163.com，workType=1 表示实习
+      hr-list-url: "https://hr.163.com/api/hr163/position/queryPage"
+      hr-work-type: "${NETEASE_HR_WORK_TYPE:1}"
+      hr-enabled: true
+      # 实习职位类别编码：01=技术，03=游戏程序，05=游戏测试，07=人工智能
+      hr-post-types:
+        - "01"
+        - "03"
+        - "05"
+        - "07"
+  subscription:
+    # 确认邮件里的前端链接前缀，不带 #
+    public-base-url: ${APP_PUBLIC_BASE_URL:http://127.0.0.1:5173}
+    # 待确认链接有效期（分钟）
+    confirm-token-ttl-minutes: ${SUBSCRIPTION_CONFIRM_TOKEN_TTL_MINUTES:2880}
+  admin:
+    # 管理 API 需在请求头 X-Admin-Token 中携带；生产环境必须通过环境变量配置
+    token: ${RADAR_ADMIN_TOKEN:}
+  dispatch:
+    # rabbit = RabbitMQ 异步分发；direct = 本地直连回退
+    mode: ${RADAR_DISPATCH_MODE:direct}
+    outbox-batch-size: ${RADAR_OUTBOX_BATCH_SIZE:50}
+    max-delivery-retries: ${RADAR_MAX_DELIVERY_RETRIES:5}
+    outbox-poll-ms: 2000
+    retry-poll-ms: 30000
+  digest:
+    cron: "0 0 9,13,18 * * *"
+    zone: "Asia/Shanghai"
+aliyun:
+  dm:
+    access-key-id: LTAI5t6dUcTUqGpDgDM2zUU4
+    access-key-secret: ZQjrhBT4xaXvEHefOfYcbSfTPEugDf
+    endpoint: dm.aliyuncs.com
+    account-name: radar@www.cy520.asia
+    from-alias: 实习雷达

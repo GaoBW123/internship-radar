@@ -1,0 +1,188 @@
+# 实习雷达（MVP）
+
+后端当前版本只做三件事：**官网采集 → 入库 → 查询**。
+
+- 百度：校招（官网 `GRADUATE`）+ 实习（`INTERN`）
+- 网易：校招（`campus.163.com`，projectId=103）+ 实习（`hr.163.com`，workType=1）
+- 手动触发采集，结果写入现有的 `job_posting`、`crawl_run_log`、`outbox_message` 表
+- 暂未接入 RabbitMQ、Redis、飞书/邮件触达和定时调度；`outbox_message` 目前只写入记录，没有消费端
+
+## 本地启动
+
+环境：Java 17、MySQL 8，数据库中已有 `internship_radar` 的建表 SQL。
+
+开发环境默认连接本机 MySQL，可通过环境变量覆盖账号密码：
+
+```powershell
+$env:MYSQL_USER = "root"
+$env:MYSQL_PASSWORD = "123456"
+```
+
+启动：
+
+```powershell
+.\mvnw.cmd spring-boot:run
+```
+
+或先打包再运行：
+
+```powershell
+.\mvnw.cmd -DskipTests package
+java -jar target\internship-radar-0.0.1-SNAPSHOT.jar
+```
+
+默认端口为 `8080`。
+
+## 前端
+
+前端源码在 `frontend/`，技术栈：Vue 3 + Vite + TypeScript + Element Plus + ECharts。
+
+用户页面（不需要注册登录）：
+
+- `/`：岗位列表 + 邮箱订阅，岗位列表对接真实 `/api/jobs`，按官网发布 / 更新时间倒序
+- `/subscribe/confirm?token=...`：打开确认邮件链接后确认订阅
+- `/subscribe/manage?token=...`：修改关注条件或取消订阅
+
+管理页面（单独入口 `/admin`，不放在用户页面导航中）：
+
+- `/admin`：管理概览
+- `/admin/crawl`：采集任务
+- `/admin/deliveries`：发送记录
+- `/admin/subscribers`：订阅者
+- `/admin/monitor`：运行监控
+
+订阅流程：用户填写邮箱，选择关注类型、城市、技术方向（后两项可选）→ 发送确认邮件 → 用户点击确认链接后订阅生效 → 每天 `09:00 / 13:00 / 18:00`（北京时间）汇总发送 → 邮件里的 token 链接可以管理或退订。用户端不做账号登录，用户只通过邮箱和邮件中的 token 管理订阅。
+
+当前实现状态：
+
+- 岗位列表、采集任务已接真实后端接口。
+- 订阅确认、管理、退订接口和 DirectMail 确认邮件已实现，订阅者保存在 MySQL 的 `subscriber` 表。
+- 每天 `09:00 / 13:00 / 18:00` 的固定汇总已接入异步触达链路：`JOB_CHANGED` 通过 outbox + RabbitMQ 触发规则匹配，生成待汇总候选；到点后生成投递批次，再经过 RabbitMQ 分发到 DirectMail / 飞书 / Webhook。
+- 投递失败会自动退避重试，超过最大重试次数后进入 `DEAD`，管理端可以手动重试。
+- 确认邮件和岗位汇总邮件会附带实习雷达主站链接；主站地址由 `radar.subscription.public-base-url`（环境变量 `APP_PUBLIC_BASE_URL`）控制。
+- 前端在 `/api/subscriptions` 不可达时仍会回退到浏览器本地演示流程。
+- 管理后台的订阅者页面、发送记录页面和管理概览已接真实接口，支持自动刷新和手动重试；采集记录和运行监控目前仍包含演示数据。
+- 管理 API 用 `X-Admin-Token` 保护，管理页面右上角可以设置管理员令牌；开发模式前端自动使用 `radar-dev-admin-token`，生产构建需要手动填写。
+
+![用户主页预览](frontend/docs/preview-home.png)
+
+![管理概览预览](frontend/docs/preview-admin.png)
+
+![管理端发送记录预览](frontend/docs/preview-deliveries.png)
+
+本地启动：
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+访问 `http://127.0.0.1:5173`。Vite 会把 `/api` 和 `/actuator` 代理到 `http://127.0.0.1:8080`，所以需要先启动 Spring Boot。生产构建：
+
+```powershell
+npm run build
+```
+
+构建产物位于 `frontend/dist`。
+
+### 订阅与规则后端
+
+建表脚本：`sql/001_subscriber.sql`、`sql/002_digest_candidate.sql`。订阅者 `id` 同时作为 `subscription_rule.user_id`；`user_id=1` 保留给现有管理员自用规则，首个订阅者 id 从 2 开始。
+
+公开订阅接口：
+
+- `POST /api/subscriptions`：创建或更新订阅，生成 token 并通过 DirectMail 发送确认邮件
+- `GET /api/subscriptions/confirm?token=...`：确认订阅
+- `GET /api/subscriptions/manage?token=...`：查询订阅
+- `PUT /api/subscriptions/manage?token=...`：修改关注条件
+- `DELETE /api/subscriptions/manage?token=...`：退订
+
+管理接口（请求头 `X-Admin-Token`）：
+
+- `GET/POST /api/admin/rules`、`GET/PUT/DELETE /api/admin/rules/{id}`：规则 CRUD
+- `GET /api/admin/subscribers`：订阅者列表及对应规则
+- `GET /api/admin/deliveries`：真实发送记录
+- `POST /api/admin/deliveries/{id}/retry`：人工重试失败/死信投递
+- `POST /api/admin/digests/run?ruleId=`：立即执行一次待汇总批次生成（不传 `ruleId` 处理全部启用规则）
+
+开发环境默认管理员 token 为 `radar-dev-admin-token`，可通过环境变量 `RADAR_ADMIN_TOKEN` 覆盖；生产 profile 要求显式配置该变量。确认链接的前端地址由 `radar.subscription.public-base-url`（环境变量 `APP_PUBLIC_BASE_URL`）控制，本地默认 `http://127.0.0.1:5173`。
+
+DirectMail 配置使用 `aliyun.dm.*`（AccessKey、endpoint、发件地址和发件人别名）。**注意：目前 AccessKey 以明文写在 `application.yml` 中，提交到 GitHub 前必须迁到环境变量或 GitHub Secrets，并建议轮换已暴露的密钥。**
+
+### 异步触达与定时汇总
+
+- RabbitMQ 交换机/队列：`radar.job.exchange` / `radar.job.queue`（`job.changed`）和 `radar.notify.exchange` / `radar.notify.queue`（`notify.dispatch`）。
+- `OutboxPublisher` 定时投递 `NEW/FAILED` 消息，开启 Publisher Confirm，发布失败会退避重发；直接模式下会调用本地消息处理器，便于没有 RabbitMQ 的开发机联调。
+- `JOB_CHANGED` 消费后按启用规则匹配公司、类型、城市、包含标签和排除词，并写入 `digest_candidate`（`rule_id + job_id` 唯一去重）。
+- 每天 `09:00 / 13:00 / 18:00`（`Asia/Shanghai`）由 `DigestScheduler` 将 `PENDING` 候选按规则聚合为 `delivery_record`，再通过 outbox + RabbitMQ 投递。
+- `DeliveryService` 按渠道调用 DirectMail、飞书 Webhook 或通用 Webhook；失败按 30s 起的指数退避重试，默认超过 5 次进入死信。
+- 开发环境的 RabbitMQ 地址配置在 `application-dev.yml`（`192.168.56.128:5672`，默认账号 `guest/guest`），生产使用 `RABBITMQ_*` 环境变量。
+- 可用 `RADAR_DISPATCH_MODE=direct` 在没有 RabbitMQ 的环境下启动；生产默认使用 `rabbit`。
+
+尚未接入的后续优化：Redis + Lua 分布式限流、Caffeine/Redis 缓存、RoaringBitmap 匹配索引与热更新、JMeter 压测、Docker/CI/CD；当前匹配实现为数据库规则扫描基线，后续用于和完整版做数据对比。
+
+## 手动采集
+
+```powershell
+# 百度（仅技术类：实习 + 校招）
+curl.exe -X POST http://127.0.0.1:8080/api/crawl/BAIDU
+
+# 网易（校招 + 实习）
+curl.exe -X POST http://127.0.0.1:8080/api/crawl/NETEASE
+
+# 两个一起
+curl.exe -X POST http://127.0.0.1:8080/api/crawl/all
+```
+
+接口返回本次的 `crawl_run_log` 记录，包含 `status`、`fetchedCount`、`insertedCount`、`updatedCount`、`offlinedCount` 等字段。
+
+## 岗位查询
+
+```text
+GET /api/jobs
+    ?companyCode=BAIDU
+    &jobType=INTERN
+    &city=北京
+    &keyword=算法
+    &status=ONLINE
+    &size=20
+    &cursor=
+```
+
+参数说明：
+
+- `companyCode`：`BAIDU` / `NETEASE`
+- `jobType`：`INTERN` / `CAMPUS`
+- `city`：按标准化城市做 JSON 数组匹配
+- `keyword`：匹配岗位名称、部门、岗位类别
+- `status`：默认 `ONLINE`，传 `ALL` 查全部
+- `cursor`：上一页返回的 `nextCursor`，不传则从第一页开始；当前实现中它表示列表偏移量
+- `size`：默认 20，最大 100
+
+列表默认按官网发布 / 更新时间倒序；没有官网时间时回退到首次发现时间。
+
+返回结构：
+
+```json
+{
+  "items": [],
+  "nextCursor": null,
+  "hasMore": false
+}
+```
+
+## 采集说明
+
+- 百度列表接口 `recruitType` 使用 `INTERN` / `GRADUATE`（业务侧仍记为 `INTERN` / `CAMPUS`），单页上限 20 条。
+- 百度岗位详情链接使用大写类型：`/jobs/detail/INTERN/<postId>` 或 `/jobs/detail/GRADUATE/<postId>`。
+- 网易校招走 `GET https://campus.163.com/api/campuspc/position/getJobList`，`projectId=103` 为网易互联网 2027 届校园招聘。
+- 官网职位类别筛选已经接到采集请求里：
+  - 百度：`postType=1` 表示技术类。
+  - 网易校招：`positionType` 为 `1`（技术）和 `2`（人工智能），接口单次只能传一个类别，适配器按配置分别请求。
+  - 网易实习：`postType` 支持逗号多选，配置为 `01`（技术）、`03`（游戏程序）、`05`（游戏测试）、`07`（人工智能）。
+- 官网没有单独的“后端”职位类别；细分技术栈（Java/后端/算法等）仍由本地 `tech_tags` 归一化，供后续订阅匹配使用。`keyWord` 搜索也只适合补充，不能代替完整的技术类抓取。
+- 本地关键词过滤默认关闭（`radar.crawl.local-computer-filter-enabled: false`），避免对官网已筛出的技术类岗位做二次误杀；需要兜底时可在配置中改为 `true`。
+- 网易实习走 `POST https://hr.163.com/api/hr163/position/queryPage`（`workType=1`，每页 100 条），岗位详情页为 `https://hr.163.com/job-detail.html?id=<id>`；为避免与校招数字 ID 冲突，实习岗位的 `external_job_id` 以 `HR:` 开头。
+- **部门字段说明**：网易校招接口（列表和详情）和百度校招接口（`GRADUATE`）都不返回部门，因此这两类岗位的 `department` 为空；百度实习会返回 `bgShortName`（如 MEG/ACG），网易实习会返回 `firstDepName`（如有道事业群），这两类可以正常填充。
+- 两个官网接口失败时 HTTP 仍可能返回 200，因此适配器会校验百度 `status=ok`、网易 `code=200`，失败时记录为 `FAILED`。

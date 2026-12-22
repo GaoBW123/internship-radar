@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    # Docker Compose 同网络下直接用容器服务名连接
+    url: jdbc:mysql://${MYSQL_HOST:mysql}:3306/internship_radar?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    publisher-confirm-type: correlated
+
+radar:
+  crawl:
+    max-pages-per-site: 30
+    request-interval-ms: 800
+    safe-offline-ratio: 0.30
+    miss-offline-threshold: 3
+  subscription:
+    public-base-url: ${APP_PUBLIC_BASE_URL}
+  admin:
+    token: ${RADAR_ADMIN_TOKEN}
+  dispatch:
+    mode: ${RADAR_DISPATCH_MODE:rabbit}
+
+logging:
+  level:
+    root: INFO
+    com.example.internshipradar: INFO
