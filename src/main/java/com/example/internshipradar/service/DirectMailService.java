@@ -38,7 +38,7 @@ public class DirectMailService {
         String html = """
                 <div style="font-family: Arial, 'Microsoft YaHei', sans-serif; font-size: 14px; color: #333; line-height: 1.8;">
                   <p>你好，</p>
-                  <p>你正在订阅「实习雷达」的百度 / 网易校招与实习岗位提醒。</p>
+                  <p>你正在订阅「实习雷达」的多家互联网公司校招与实习岗位提醒。</p>
                   <p>请点击下面的链接确认订阅，链接在 %s 内有效：</p>
                   <p><a href="%s" style="color: #0f766e;">确认订阅</a></p>
                   <p style="color: #888; font-size: 12px;">如果按钮无法点击，请复制以下链接到浏览器打开：<br>%s</p>

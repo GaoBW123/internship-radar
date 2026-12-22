@@ -1,11 +1,14 @@
-# 实习雷达（MVP）
+# 实习雷达
 
-后端当前版本只做三件事：**官网采集 → 入库 → 查询**。
+多源官网岗位监控、异步订阅与触达平台。
 
-- 百度：校招（官网 `GRADUATE`）+ 实习（`INTERN`）
-- 网易：校招（`campus.163.com`，projectId=103）+ 实习（`hr.163.com`，workType=1）
-- 手动触发采集，结果写入现有的 `job_posting`、`crawl_run_log`、`outbox_message` 表
-- 暂未接入 RabbitMQ、Redis、飞书/邮件触达和定时调度；`outbox_message` 目前只写入记录，没有消费端
+- 数据源：百度、网易、阿里、小红书、美团、哔哩哔哩默认启用；快手适配器已实现但默认关闭（站点 `robots.txt` 限制）。
+- 采集：每天 `06:00–23:45` 每 15 分钟全量增量采集，来源级并发默认 3，内容指纹更新与下线生命周期管理。
+- 查询：岗位列表、热门开招榜、Caffeine + Redis 多级缓存、RoaringBitmap 规则匹配。
+- 订阅与触达：邮箱订阅确认/管理/退订，每天 `09:00 / 13:00 / 18:00` 汇总，通过 outbox + RabbitMQ 异步投递 DirectMail / 飞书 / Webhook。
+- 运维优化：四连接池隔离、HikariCP 调优、Redis + Lua 渠道限流和 bench 运维接口。
+
+> 当前公开订阅为邮箱订阅；飞书/Webhook 作为后台规则投递渠道保留，不提供前端飞书订阅窗口。
 
 ## 本地启动
 
@@ -61,7 +64,7 @@ java -jar target\internship-radar-0.0.1-SNAPSHOT.jar
 - 投递失败会自动退避重试，超过最大重试次数后进入 `DEAD`，管理端可以手动重试。
 - 确认邮件和岗位汇总邮件会附带实习雷达主站链接；主站地址由 `radar.subscription.public-base-url`（环境变量 `APP_PUBLIC_BASE_URL`）控制。
 - 前端在 `/api/subscriptions` 不可达时仍会回退到浏览器本地演示流程。
-- 管理后台的订阅者页面、发送记录页面和管理概览已接真实接口，支持自动刷新和手动重试；采集记录和运行监控目前仍包含演示数据。
+- 管理后台的订阅者页面、发送记录页面、管理概览和采集页已接真实接口，支持自动刷新和手动重试；运行监控页仍包含演示/模拟故障内容，故障注入开关尚未实现。
 - 管理 API 用 `X-Admin-Token` 保护，管理页面右上角可以设置管理员令牌；开发模式前端自动使用 `radar-dev-admin-token`，生产构建需要手动填写。
 
 ![用户主页预览](frontend/docs/preview-home.png)
