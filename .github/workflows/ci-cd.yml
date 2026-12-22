@@ -128,8 +128,19 @@ jobs:
             exit 1
           fi
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          case "$SERVER_SSH_KEY" in
+            *"-----BEGIN"*)
+              printf '%s\n' "$SERVER_SSH_KEY" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^$/d' > ~/.ssh/deploy_key
+              ;;
+            *)
+              printf '%s' "$SERVER_SSH_KEY" | tr -d ' \t\r\n' | base64 -d > ~/.ssh/deploy_key
+              ;;
+          esac
           chmod 600 ~/.ssh/deploy_key
+          if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key >/dev/null 2>&1; then
+            echo "SERVER_SSH_KEY is not a valid private key. Paste the full private key (including BEGIN/END lines) or its single-line base64 form: base64 -w0 ~/.ssh/github_actions"
+            exit 1
+          fi
           ssh-keyscan -T 10 -p "$SERVER_PORT" "$SERVER_HOST" > ~/.ssh/known_hosts
           test -s ~/.ssh/known_hosts
 
@@ -144,8 +155,8 @@ jobs:
             echo "Missing repository secret: SERVER_USER"
             exit 1
           fi
-          scp -P "$SERVER_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+          scp -P "$SERVER_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes \
             docker-compose.yml "$SERVER_USER@$SERVER_HOST:$SERVER_APP_DIR/docker-compose.yml"
-          ssh -p "$SERVER_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
+          ssh -p "$SERVER_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes -o BatchMode=yes \
             "$SERVER_USER@$SERVER_HOST" \
             "set -e; cd ~/$SERVER_APP_DIR; test -f .env; export IMAGE_TAG='$IMAGE_TAG'; docker compose pull backend frontend; docker compose up -d --no-build --wait backend frontend; docker compose ps"

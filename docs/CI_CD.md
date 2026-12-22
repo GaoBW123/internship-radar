@@ -53,7 +53,32 @@ chmod 600 ~/.ssh/authorized_keys
 cat ~/.ssh/github_actions
 ```
 
-最后一条命令输出的是私钥，需要完整复制到 GitHub 仓库的 `SERVER_SSH_KEY` secret；不要发到聊天或截图。
+最后一条命令输出的是私钥，需要复制到 GitHub 仓库的 `SERVER_SSH_KEY` secret；不要发到聊天或截图。
+
+推荐把私钥转成单行 base64 后再存 secret，避免网页/终端复制时丢失换行：
+
+```bash
+base64 -w0 ~/.ssh/github_actions
+```
+
+把这一整行输出粘贴到 `SERVER_SSH_KEY`。工作流同时支持完整的多行私钥和单行 base64；如果粘贴的是多行私钥，必须完整包含 `-----BEGIN ... PRIVATE KEY-----` 和 `-----END ... PRIVATE KEY-----`。
+
+先在服务器上验证 key 本身和授权配置：
+
+```bash
+ssh-keygen -y -f ~/.ssh/github_actions > /tmp/github_actions_check.pub
+diff -u /tmp/github_actions_check.pub ~/.ssh/github_actions.pub
+grep -F "$(cat ~/.ssh/github_actions.pub)" ~/.ssh/authorized_keys
+stat -c '%A %n' ~ ~/.ssh ~/.ssh/authorized_keys
+```
+
+`diff` 无输出、`grep` 能匹配到公钥、`~` 不允许 group/other 写入、`.ssh` 为 `700`、`authorized_keys` 为 `600` 时，授权配置才正常。`SERVER_USER` 必须是生成 key 并写入 `authorized_keys` 的同一个用户（本指南默认 `ubuntu`）。还可以在服务器本机测试一次：
+
+```bash
+ssh -i ~/.ssh/github_actions -o IdentitiesOnly=yes -o StrictHostKeyChecking=no ubuntu@127.0.0.1 'echo key-auth-ok'
+```
+
+如果 Actions 日志出现 `error in libcrypto`，几乎都是 `SERVER_SSH_KEY` 格式损坏（例如换行丢失、粘成了公钥或只粘了一部分）；请重新用上面的 base64 方式保存。
 
 ### 3. GitHub 仓库 secrets
 
@@ -63,7 +88,7 @@ cat ~/.ssh/github_actions
 |---|---|---|
 | `SERVER_HOST` | 服务器公网 IP 或域名 | 是 |
 | `SERVER_USER` | `ubuntu` | 是 |
-| `SERVER_SSH_KEY` | 上一步生成的私钥全文（含 BEGIN/END 行） | 是 |
+| `SERVER_SSH_KEY` | 私钥全文，或推荐的单行 base64 | 是 |
 | `SERVER_PORT` | `22` | 否，默认 22 |
 
 部署用户需要能在 `~/internship-radar` 内读取 `.env`，并能直接运行 `docker` 和 `docker compose`。
