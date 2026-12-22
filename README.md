@@ -51,8 +51,16 @@ docker compose logs -f backend
 
 - 首次启动时 MySQL 容器会自动执行 `sql/` 下的初始化脚本；已有 `mysql_data` 卷不会再执行。
 - 前端默认映射 `${HTTP_PORT:-80}`；后端和 RabbitMQ 管理台只绑定服务器 `127.0.0.1:8080` 和 `127.0.0.1:15672`，不直接对公网开放。
-- Nginx 对外代理 `/api/` 和 `/actuator/health`；其余 `/actuator/*` 和数据库/Redis/Rabbit 端口不对外暴露。HTTPS/域名和 GitHub Actions 仍需在后续补充。
+- Nginx 对外代理 `/api/` 和 `/actuator/health`；其余 `/actuator/*` 和数据库/Redis/Rabbit 端口不对外暴露。HTTPS/域名仍需后续补充。
 - `docker compose down` 保留数据卷；只有显式加 `-v` 才会删除 MySQL/RabbitMQ 数据。
+
+## CI/CD / 自动部署
+
+已提供 GitHub Actions 流水线 [ci-cd.yml](.github/workflows/ci-cd.yml)：推送 `main` 后自动跑后端单测、前端构建，构建并推送 GHCR 镜像，再通过 SSH 更新服务器上的 `backend` / `frontend` 容器。
+
+首次需要配置仓库 secrets（`SERVER_HOST`、`SERVER_USER`、`SERVER_SSH_KEY`，可选 `SERVER_PORT`），把部署 SSH 公钥加入服务器，并把 GHCR package 设为 Public。完整步骤、回滚和限制见 [CI_CD.md](docs/CI_CD.md)。
+
+数据库迁移目前仍需在服务器手动执行；流水线不会自动跑 `sql/` 下的新脚本。
 
 ## 前端
 

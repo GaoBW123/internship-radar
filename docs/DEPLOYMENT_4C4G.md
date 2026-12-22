@@ -1,6 +1,6 @@
 # 4 核 4G 部署配置建议
 
-> 仓库已提供 `Dockerfile`、`frontend/Dockerfile`、`docker-compose.yml` 和 `docker-compose.env.example`；GitHub Actions 尚未接入。以下参数是 4C4G 的起始配置，需在目标环境压测后微调。
+> 仓库已提供 `Dockerfile`、`frontend/Dockerfile`、`docker-compose.yml`、`docker-compose.env.example` 和 GitHub Actions CI/CD。以下参数是 4C4G 的起始配置，需在目标环境压测后微调。
 
 ## 1. 推荐拓扑
 
@@ -65,3 +65,16 @@ docker compose logs -f backend
 - 默认只公开前端 `${HTTP_PORT:-80}`；后端 `127.0.0.1:8080`、Rabbit 管理台 `127.0.0.1:15672` 仅本机可访问。
 - 修改 MySQL/RabbitMQ 初始账号密码后，已存在的数据卷不会自动重初始化；需要先调整对应数据库或删除数据卷（删除数据卷会丢全量数据）。
 - 已有数据卷升级代码时，`sql/` 下新增迁移不会自动执行；需要在容器内手动执行新增脚本（例如 `004_crawl_run_started_index.sql`）。
+
+## 7. GitHub Actions 自动部署
+
+工作流 [ci-cd.yml](../.github/workflows/ci-cd.yml) 在推送 `main` 后执行测试、构建并推送 GHCR 镜像，然后 SSH 到服务器拉取镜像并重启 `backend` / `frontend`。
+
+仓库 secrets：
+
+- `SERVER_HOST`
+- `SERVER_USER`
+- `SERVER_SSH_KEY`
+- `SERVER_PORT`（可选，默认 22）
+
+部署 SSH key、GHCR package 公开设置、回滚和数据库迁移限制见 [CI_CD.md](CI_CD.md)。
