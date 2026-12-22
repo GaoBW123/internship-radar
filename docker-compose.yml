@@ -85,7 +85,6 @@ services:
       - radar-net
 
   backend:
-    image: ${IMAGE_REGISTRY:-ghcr.io/gaobw123}/internship-radar-backend:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -141,7 +140,6 @@ services:
       - radar-net
 
   frontend:
-    image: ${IMAGE_REGISTRY:-ghcr.io/gaobw123}/internship-radar-frontend:${IMAGE_TAG:-latest}
     build:
       context: ./frontend
       dockerfile: Dockerfile

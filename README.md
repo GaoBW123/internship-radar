@@ -54,13 +54,19 @@ docker compose logs -f backend
 - Nginx 对外代理 `/api/` 和 `/actuator/health`；其余 `/actuator/*` 和数据库/Redis/Rabbit 端口不对外暴露。HTTPS/域名仍需后续补充。
 - `docker compose down` 保留数据卷；只有显式加 `-v` 才会删除 MySQL/RabbitMQ 数据。
 
-## CI/CD / 自动部署
+服务器更新（手动部署）：把最新代码上传/拉取到服务器项目目录后执行：
 
-已提供 GitHub Actions 流水线 [ci-cd.yml](.github/workflows/ci-cd.yml)：推送 `main` 后自动跑后端单测、前端构建，构建并推送镜像（默认 GHCR，也支持通过 `IMAGE_REGISTRY` 切换到腾讯云 TCR），再通过 SSH 更新服务器上的 `backend` / `frontend` 容器。
+```bash
+docker compose build backend frontend
+docker compose up -d --no-build backend frontend
+docker compose ps
+```
 
-首次需要配置仓库 secrets（`SERVER_HOST`、`SERVER_USER`、`SERVER_SSH_KEY`，可选 `SERVER_PORT`），把部署 SSH 公钥加入服务器，并把 GHCR package 设为 Public。完整步骤、回滚和限制见 [CI_CD.md](docs/CI_CD.md)。
+已有 MySQL/RabbitMQ 数据卷不会重新初始化；`sql/` 下新增迁移需要手动执行。`.env` 不在版本控制中，上传代码时不会被覆盖。
 
-数据库迁移目前仍需在服务器手动执行；流水线不会自动跑 `sql/` 下的新脚本。
+## GitHub Actions CI
+
+当前流水线 [ci.yml](.github/workflows/ci.yml) 只在 push / Pull Request 时执行后端单测、后端打包和前端构建，**不推送镜像、不自动部署服务器**。服务器更新使用上面的手动 Docker Compose 流程。
 
 ## 前端
 
@@ -151,7 +157,7 @@ DirectMail 配置使用 `aliyun.dm.*`（endpoint、发件地址和发件人别�
 - `ALIYUN_DM_ACCESS_KEY_ID`
 - `ALIYUN_DM_ACCESS_KEY_SECRET`
 
-本地开发可在 IDE 运行配置或终端中设置这两个变量；生产环境使用部署平台环境变量或 GitHub Actions Secrets。仓库中不保存 AccessKey。`.env.example` 只提供变量名清单，Spring Boot 不会自动加载 `.env` 文件。
+本地开发可在 IDE 运行配置或终端中设置这两个变量；生产环境使用服务器 `.env` 或部署环境变量。仓库中不保存 AccessKey。`.env.example` 只提供变量名清单，Spring Boot 不会自动加载 `.env` 文件。
 
 **安全提醒：** 旧版 `application.yml` 曾包含明文 AccessKey 并推送到 GitHub，旧 AccessKey 应视为已泄露：应先在阿里云控制台禁用并轮换，再继续使用新 Key。仅从当前文件删除不能清除 Git 历史中的旧值；需要清理历史时可以另行重写提交并强制推送。
 

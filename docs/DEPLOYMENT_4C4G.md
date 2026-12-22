@@ -1,6 +1,6 @@
 # 4 核 4G 部署配置建议
 
-> 仓库已提供 `Dockerfile`、`frontend/Dockerfile`、`docker-compose.yml`、`docker-compose.env.example` 和 GitHub Actions CI/CD。以下参数是 4C4G 的起始配置，需在目标环境压测后微调。
+> 仓库已提供 `Dockerfile`、`frontend/Dockerfile`、`docker-compose.yml`、`docker-compose.env.example` 和 GitHub Actions CI（仅测试与构建校验，不自动部署）。以下参数是 4C4G 的起始配置，需在目标环境压测后微调。
 
 ## 1. 推荐拓扑
 
@@ -66,15 +66,22 @@ docker compose logs -f backend
 - 修改 MySQL/RabbitMQ 初始账号密码后，已存在的数据卷不会自动重初始化；需要先调整对应数据库或删除数据卷（删除数据卷会丢全量数据）。
 - 已有数据卷升级代码时，`sql/` 下新增迁移不会自动执行；需要在容器内手动执行新增脚本（例如 `004_crawl_run_started_index.sql`）。
 
-## 7. GitHub Actions 自动部署
+## 7. GitHub Actions CI 与手动发布
 
-工作流 [ci-cd.yml](../.github/workflows/ci-cd.yml) 在推送 `main` 后执行测试、构建并推送 GHCR 镜像，然后 SSH 到服务器拉取镜像并重启 `backend` / `frontend`。
+当前工作流 [ci.yml](../.github/workflows/ci.yml) 在 push / Pull Request 时执行后端单测、后端打包和前端构建校验；它不推送镜像，也不连接服务器，不会自动部署。
 
-仓库 secrets：
+服务器更新步骤：
 
-- `SERVER_HOST`
-- `SERVER_USER`
-- `SERVER_SSH_KEY`
-- `SERVER_PORT`（可选，默认 22）
+1. 把最新代码上传或拉取到服务器 `~/internship-radar`（保留服务器上的 `.env`）；
+2. 在服务器执行：
 
-部署 SSH key、GHCR package 公开设置、回滚和数据库迁移限制见 [CI_CD.md](CI_CD.md)。
+```bash
+cd ~/internship-radar
+docker compose build backend frontend
+docker compose up -d --no-build backend frontend
+docker compose ps
+```
+
+3. 如果本次代码包含新的 `sql/` 迁移（例如 `004_crawl_run_started_index.sql`），按第 6 节说明在 MySQL 容器内手动执行。
+
+服务器上的 `.env` 不在代码包中，不会被覆盖。`docker compose build` 需要服务器能访问 Maven、npm 和基础镜像仓库；如果基础镜像已经拉取过，后续构建会复用本地镜像层。
