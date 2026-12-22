@@ -8,7 +8,7 @@ server:
 spring:
   datasource:
     # Docker Compose 同网络下直接用容器服务名连接
-    url: jdbc:mysql://${MYSQL_HOST:mysql}:3306/internship_radar?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://${MYSQL_HOST:mysql}:3306/${MYSQL_DATABASE:internship_radar}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: ${MYSQL_USER}
     password: ${MYSQL_PASSWORD}
   data:

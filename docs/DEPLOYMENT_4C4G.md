@@ -1,6 +1,6 @@
 # 4 核 4G 部署配置建议
 
-> 当前仓库尚未提供 Dockerfile/Docker Compose 和 GitHub Actions；本文是目标部署资源规划，不是已完成部署的说明。以下参数需在目标环境压测后微调。
+> 仓库已提供 `Dockerfile`、`frontend/Dockerfile`、`docker-compose.yml` 和 `docker-compose.env.example`；GitHub Actions 尚未接入。以下参数是 4C4G 的起始配置，需在目标环境压测后微调。
 
 ## 1. 推荐拓扑
 
@@ -13,11 +13,11 @@
 | 组件 | 容器/进程上限 | 关键参数 |
 |---|---:|---|
 | OS + Docker | 约 0.7–0.9G | 预留，不分配业务 |
-| Spring Boot | 1.5G | `-Xms768m -Xmx1024m -XX:MaxMetaspaceSize=192m -XX:+UseG1GC`，Tomcat max threads=100 |
+| Spring Boot | 1.5G | `-Xms512m -Xmx1024m -XX:MaxMetaspaceSize=192m -XX:+UseG1GC`，Tomcat max threads=100 |
 | MySQL 8 | 1.0G | `innodb_buffer_pool_size=512M`，`max_connections=100` |
-| RabbitMQ | 384M | `vm_memory_high_watermark.relative=0.60`，盘上保留至少 1G |
+| RabbitMQ | 512M | `vm_memory_high_watermark.relative=0.60`，盘上保留至少 1G |
 | Redis | 160M | `maxmemory=128mb`，`maxmemory-policy=volatile-lru` |
-| Nginx | 32M | 前端静态资源 + `/api`、`/actuator` 反向代理 |
+| Nginx | 64M | 前端静态资源 + `/api`、`/actuator/health` 反向代理 |
 
 以上不是“每项都会同时打满”的承诺；如果 Rabbit 或 MySQL 持续接近上限，优先把 Rabbit/Redis 移到独立 VM，而不是继续压低 JVM 堆。
 
@@ -34,7 +34,7 @@
 - 四连接池配置在 `radar.data-pools.*`，对应环境变量 `RADAR_DB_WEB_MAX/MIN`、`RADAR_DB_CRAWL_MAX/MIN`、`RADAR_DB_MATCHING_MAX/MIN`、`RADAR_DB_DELIVERY_MAX/MIN`。
 - 定时采集默认 `06:00–23:45` 每 15 分钟，00:00–05:59 不采集；`bench` profile 默认关闭定时采集。
 - 邮件汇总仍为每天 `09:00 / 13:00 / 18:00`，与采集频率解耦。
-- 生产必须覆盖 `MYSQL_*`、`REDIS_*`、`RABBITMQ_*`、`ALIYUN_DM_*`、`RADAR_ADMIN_TOKEN`；`.env.example` 只列变量名，不保存密码。
+- 生产必须覆盖 `MYSQL_*`、`REDIS_*`、`RABBITMQ_*`、`ALIYUN_DM_*`、`RADAR_ADMIN_TOKEN`；`docker-compose.env.example` 只列变量名，不保存密码。
 
 ## 5. JDK 与线程
 
@@ -45,7 +45,22 @@
 -Xms1g -Xmx1536m -XX:MaxMetaspaceSize=256m -XX:+UseG1GC -XX:MaxGCPauseMillis=200
 
 # 全栈同机
--Xms768m -Xmx1024m -XX:MaxMetaspaceSize=192m -XX:+UseG1GC -XX:MaxGCPauseMillis=200
+-Xms512m -Xmx1024m -XX:MaxMetaspaceSize=192m -XX:+UseG1GC -XX:MaxGCPauseMillis=200
 ```
 
 观察指标：JVM 老年代、GC 停顿、Hikari `connections.pending`/`timeout`、MySQL 连接数、Rabbit 队列深度和 Redis 内存。目标 4C4G 的实际压测数据仍需在部署后补充。
+
+## 6. Docker Compose 启动
+
+```bash
+cp docker-compose.env.example .env
+# 编辑 .env，至少填写数据库/Redis/RabbitMQ 密码、RADAR_ADMIN_TOKEN、APP_PUBLIC_BASE_URL、DirectMail AccessKey
+docker compose up -d --build
+docker compose ps
+docker compose logs -f backend
+```
+
+- Compose 服务：`mysql`、`redis`、`rabbitmq`、`backend`、`frontend`；MySQL 首次启动自动执行 `sql/` 下脚本。
+- 默认内存上限：backend 1536m、MySQL 1024m、RabbitMQ 512m、Redis 160m、frontend 64m；全部可在 `.env` 中调整。
+- 默认只公开前端 `${HTTP_PORT:-80}`；后端 `127.0.0.1:8080`、Rabbit 管理台 `127.0.0.1:15672` 仅本机可访问。
+- 修改 MySQL/RabbitMQ 初始账号密码后，已存在的数据卷不会自动重初始化；需要先调整对应数据库或删除数据卷（删除数据卷会丢全量数据）。

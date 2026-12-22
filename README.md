@@ -36,6 +36,24 @@ java -jar target\internship-radar-0.0.1-SNAPSHOT.jar
 
 默认端口为 `8080`。
 
+## Docker Compose 部署
+
+仓库提供完整单机栈：`mysql`、`redis`、`rabbitmq`、`backend`（Spring Boot）和 `frontend`（Nginx 静态站点 + `/api` 反向代理）。4C4G 默认内存上限已经写进 Compose，可通过 `.env` 调整。
+目标机需要 Docker Engine 和 Docker Compose v2；首次构建需要能访问镜像仓库、Maven 仓库和 npm 仓库。
+
+```powershell
+Copy-Item docker-compose.env.example .env
+# 编辑 .env：填写数据库/Redis/RabbitMQ/管理员 token、APP_PUBLIC_BASE_URL 和 DirectMail 密钥
+docker compose up -d --build
+docker compose ps
+docker compose logs -f backend
+```
+
+- 首次启动时 MySQL 容器会自动执行 `sql/` 下的初始化脚本；已有 `mysql_data` 卷不会再执行。
+- 前端默认映射 `${HTTP_PORT:-80}`；后端和 RabbitMQ 管理台只绑定服务器 `127.0.0.1:8080` 和 `127.0.0.1:15672`，不直接对公网开放。
+- Nginx 对外代理 `/api/` 和 `/actuator/health`；其余 `/actuator/*` 和数据库/Redis/Rabbit 端口不对外暴露。HTTPS/域名和 GitHub Actions 仍需在后续补充。
+- `docker compose down` 保留数据卷；只有显式加 `-v` 才会删除 MySQL/RabbitMQ 数据。
+
 ## 前端
 
 前端源码在 `frontend/`，技术栈：Vue 3 + Vite + TypeScript + Element Plus + ECharts。
