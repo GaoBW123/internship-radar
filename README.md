@@ -61,6 +61,7 @@ java -jar target\internship-radar-0.0.1-SNAPSHOT.jar
 - 岗位列表、采集任务已接真实后端接口。
 - 订阅确认、管理、退订接口和 DirectMail 确认邮件已实现，订阅者保存在 MySQL 的 `subscriber` 表。
 - 每天 `09:00 / 13:00 / 18:00` 的固定汇总已接入异步触达链路：`JOB_CHANGED` 通过 outbox + RabbitMQ 触发规则匹配，生成待汇总候选；到点后生成投递批次，再经过 RabbitMQ 分发到 DirectMail / 飞书 / Webhook。
+- 2026-12-22 已使用真实 DirectMail 与测试邮箱完成一轮订阅端到端验证：确认邮件、确认链接、匹配、RabbitMQ 汇总投递和汇总邮件均通过，管理/退订链接可用；详细记录见 [`docs/optimized/results/subscription-e2e-verification.json`](docs/optimized/results/subscription-e2e-verification.json)。
 - 投递失败会自动退避重试，超过最大重试次数后进入 `DEAD`，管理端可以手动重试。
 - 确认邮件和岗位汇总邮件会附带实习雷达主站链接；主站地址由 `radar.subscription.public-base-url`（环境变量 `APP_PUBLIC_BASE_URL`）控制。
 - 前端在 `/api/subscriptions` 不可达时仍会回退到浏览器本地演示流程。

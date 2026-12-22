@@ -130,3 +130,10 @@
 - 运行时验证：临时把 cron 改为当天 `14:34`，实例于 14:34:00 自动触发，按顺序执行 6 个启用来源，耗时 116.6 秒；5 个成功，B站因 CSRF 接口临时超时失败。失败没有阻塞后面的美团、网易、小红书；随后手工重试 B站成功（115 条）。结果见 [scheduled-crawl-verification.json](results/scheduled-crawl-verification.json)。
 - 定时任务未对瞬时网络错误自动重试整源；失败记录保留在采集日志中，当前策略是下一次定时周期再补采。
 - 来源并发验证：全量手工触发 `/api/crawl/all`，默认并发 3，6 个启用来源全部成功，总耗时约 32 秒（单个来源耗时 4.9–31.8 秒，存在明显重叠）；结果见 [parallel-crawl-verification.json](results/parallel-crawl-verification.json)。
+
+## 6. 真实 DirectMail 订阅端到端验证
+
+- 使用 IDEA 运行配置中的真实 DirectMail AccessKey，启动 `dev,bench` 实例、真实 RabbitMQ `radar-bench` vhost 和 5173 前端。
+- 流程结果：创建邮箱订阅（PENDING、规则停用）→ DirectMail 真实提交确认邮件 → 用户在邮箱中点击确认链接（规则启用、订阅 ACTIVE）→ 通过匹配生成待汇总候选 → `/api/admin/digests/run` 生成汇总投递 → outbox + RabbitMQ 消费 → DirectMail 真实发送汇总邮件 → 用户确认两封邮件均收到、管理/退订链接可用。
+- 结果文件：[subscription-e2e-verification.json](results/subscription-e2e-verification.json)。测试邮箱已脱敏；测试数据只在 bench 库中。
+- 说明：为避免等待一次新抓取，匹配环节使用了一条 NETEASE 模拟测试岗位触发候选；真实采集、outbox 与匹配链路的验证见前文及历史结果。

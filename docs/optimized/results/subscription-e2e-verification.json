@@ -1,0 +1,53 @@
+{
+  "testDate": "2026-12-22",
+  "environment": {
+    "profiles": "dev,bench",
+    "database": "internship_radar_bench",
+    "dispatchMode": "rabbit",
+    "rabbitVhost": "radar-bench",
+    "backend": "http://127.0.0.1:8080",
+    "frontend": "http://127.0.0.1:5173",
+    "mailProvider": "Alibaba Cloud DirectMail (real send)"
+  },
+  "recipientMasked": "2***@qq.com",
+  "steps": [
+    {
+      "at": "2026-12-22T16:04:26+08:00",
+      "action": "POST /api/subscriptions",
+      "result": "HTTP 200; userId=11001, ruleId=2002, subscriber=PENDING, rule disabled"
+    },
+    {
+      "at": "2026-12-22T16:04:29+08:00",
+      "action": "DirectMail confirmation email",
+      "result": "DirectMail accepted the confirmation email; requestId logged"
+    },
+    {
+      "at": "2026-12-22T16:04:57+08:00",
+      "action": "User clicked confirmation link in the real email",
+      "result": "subscriber=ACTIVE, confirmed=true, rule enabled"
+    },
+    {
+      "action": "POST /api/admin/bench/match with synthetic test job",
+      "result": "jobId=12352 (NETEASE INTERN test position), digest candidate id=20015 created for ruleId=2002"
+    },
+    {
+      "at": "2026-12-22T16:08:17+08:00",
+      "action": "POST /api/admin/digests/run?ruleId=2002",
+      "result": "deliveryCount=1; deliveryId=10; channel=EMAIL; status=SUCCESS"
+    },
+    {
+      "action": "RabbitMQ outbox -> NOTIFY_DISPATCH listener -> DeliveryService -> DirectMail digest",
+      "result": "DirectMail accepted the digest email; consumer log shows delivery success"
+    },
+    {
+      "action": "User checked mailbox and links",
+      "result": "user confirmed both emails were received and manage/unsubscribe links work"
+    }
+  ],
+  "notes": [
+    "Confirmation was clicked by the user in the browser; the frontend called the real confirmation API.",
+    "The subscription digest was sent through the RabbitMQ path (radar-bench vhost), not direct mode.",
+    "A synthetic NETEASE test job was inserted only in the bench database to trigger matching without waiting for a fresh crawl; real crawl -> outbox -> matching has been verified separately.",
+    "The test subscription remains in the bench database; it was not created in the dev or production database."
+  ]
+}
