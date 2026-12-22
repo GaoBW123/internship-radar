@@ -9,7 +9,7 @@
         │
         ▼
 backend tests ─┐
-                ├─► build & push GHCR images ─► SSH deploy
+                ├─► build & push images ─► SSH deploy
 frontend build ┘
 ```
 
@@ -93,14 +93,18 @@ ssh -i ~/.ssh/github_actions -o IdentitiesOnly=yes -o StrictHostKeyChecking=no u
 
 部署用户需要能在 `~/internship-radar` 内读取 `.env`，并能直接运行 `docker` 和 `docker compose`。
 
-### 4. GHCR 镜像可见性
+### 4. 镜像仓库：GHCR 或腾讯云 TCR
+
+流水线默认使用 GHCR；如果设置了 GitHub 仓库变量 `IMAGE_REGISTRY=ccr.ccs.tencentyun.com/<命名空间>`，则自动切换到腾讯云 TCR。国内服务器到 GHCR 的镜像 CDN 可能很慢或连接被重置，遇到这种情况请优先切换 TCR。
+
+#### 方案 A：GHCR
 
 流水线使用 `GITHUB_TOKEN` 推送镜像到：
 
 - `ghcr.io/gaobw123/internship-radar-backend`
 - `ghcr.io/gaobw123/internship-radar-frontend`
 
-这两个地址同时出现在 [ci-cd.yml](../.github/workflows/ci-cd.yml) 和 [docker-compose.yml](../docker-compose.yml)，如果 GitHub 用户名或仓库归属变化，需要两处一起修改。
+镜像地址前缀来自 [ci-cd.yml](../.github/workflows/ci-cd.yml) 和 [docker-compose.yml](../docker-compose.yml) 的默认值，如果 GitHub 用户名或仓库归属变化，需要两处一起修改。
 
 服务器部署命令没有配置 `docker login`，所以这两个 GHCR package 需要是 **Public**：
 
@@ -120,6 +124,37 @@ docker login ghcr.io
 
 登录状态会保存在部署用户的 Docker 配置中，后续流水线的 `docker compose pull` 可以使用它。当前工作流不负责在服务器上创建这个登录。
 
+#### 方案 B：腾讯云 TCR 个人版（国内服务器推荐）
+
+1. 在腾讯云控制台开通并初始化容器镜像服务个人版，设置个人版登录密码。腾讯云文档：[个人版快速入门](https://cloud.tencent.com/document/product/1141/63910)。
+2. 在 TCR 创建一个全局唯一的命名空间，例如 `radar-demo`。
+3. 在该命名空间下创建两个类型为**公有**的镜像仓库：
+   - `internship-radar-backend`
+   - `internship-radar-frontend`
+4. 在 GitHub 仓库 Settings → Secrets and variables → Actions → Variables 新建变量：
+
+   | Variable | 值 |
+   |---|---|
+   | `IMAGE_REGISTRY` | `ccr.ccs.tencentyun.com/<命名空间>` |
+
+   注意不要带末尾 `/`，也不要把 `https://` 写进去。
+5. 在 Secrets 中新增：
+
+   | Secret | 值 |
+   |---|---|
+   | `TCR_USERNAME` | 腾讯云账号 ID |
+   | `TCR_PASSWORD` | 初始化 TCR 个人版时设置的登录密码 |
+
+6. 重新推送或手动运行工作流。`Build and push images` 会推送到 TCR；`Deploy to server` 会把 `IMAGE_REGISTRY` 传入服务器，拉取 TCR 内网镜像。
+
+公有仓库不需要在服务器执行 `docker login`。如果希望仓库私有，需要先在服务器执行 `docker login ccr.ccs.tencentyun.com`，当前工作流不会替服务器创建登录状态。
+
+切换 TCR 后，建议在服务器 `.env` 中也补一行，方便手动执行 compose 命令和回滚：
+
+```dotenv
+IMAGE_REGISTRY=ccr.ccs.tencentyun.com/<命名空间>
+```
+
 ### 5. 网络不稳定时的排查
 
 服务器拉取 GHCR 镜像时，如果日志出现：
@@ -128,7 +163,9 @@ docker login ghcr.io
 pkg-containers.githubusercontent.com ... TLS handshake timeout
 ```
 
-这是服务器到 GitHub 镜像 CDN 的网络超时，不是鉴权问题，也不是需要执行 `docker compose build`。流水线现在会按 backend、frontend 顺序分别重试 3 次；如果仍然失败，先检查服务器到 `ghcr.io` / `pkg-containers.githubusercontent.com` 443 端口的外网连通性。长期不稳定时，建议把镜像改推到腾讯云 TCR 或阿里云 ACR，再相应修改工作流和 Compose。
+这是服务器到 GitHub 镜像 CDN 的网络超时，不是鉴权问题，也不是需要执行 `docker compose build`。流水线现在会按 backend、frontend 顺序分别重试 3 次；如果仍然失败，先检查服务器到 `ghcr.io` / `pkg-containers.githubusercontent.com` 443 端口的外网连通性。
+
+如果连接持续被重置（例如 `read: connection reset by peer`），不要继续反复重试 GHCR，按上面的方案 B 切换到腾讯云 TCR，或自行改成阿里云 ACR。
 
 ## 自动更新
 
@@ -150,6 +187,7 @@ git push origin main
 
 ```bash
 cd ~/internship-radar
+export IMAGE_REGISTRY=<当前使用的镜像仓库前缀>
 export IMAGE_TAG=sha-<目标提交完整SHA>
 docker compose pull backend frontend
 docker compose up -d --no-build --wait backend frontend

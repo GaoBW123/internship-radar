@@ -56,7 +56,7 @@ docker compose logs -f backend
 
 ## CI/CD / 自动部署
 
-已提供 GitHub Actions 流水线 [ci-cd.yml](.github/workflows/ci-cd.yml)：推送 `main` 后自动跑后端单测、前端构建，构建并推送 GHCR 镜像，再通过 SSH 更新服务器上的 `backend` / `frontend` 容器。
+已提供 GitHub Actions 流水线 [ci-cd.yml](.github/workflows/ci-cd.yml)：推送 `main` 后自动跑后端单测、前端构建，构建并推送镜像（默认 GHCR，也支持通过 `IMAGE_REGISTRY` 切换到腾讯云 TCR），再通过 SSH 更新服务器上的 `backend` / `frontend` 容器。
 
 首次需要配置仓库 secrets（`SERVER_HOST`、`SERVER_USER`、`SERVER_SSH_KEY`，可选 `SERVER_PORT`），把部署 SSH 公钥加入服务器，并把 GHCR package 设为 Public。完整步骤、回滚和限制见 [CI_CD.md](docs/CI_CD.md)。
 
